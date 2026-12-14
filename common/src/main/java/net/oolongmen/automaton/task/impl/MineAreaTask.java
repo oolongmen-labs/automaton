@@ -26,6 +26,7 @@ public final class MineAreaTask implements Task {
     private int skipped;
     private int failures;
     private int cooldown;
+    private int lastStage;
     private BlockPos lastAttempt;
 
     public MineAreaTask(BlockSelection selection, Predicate<BlockState> filter) {
@@ -67,6 +68,11 @@ public final class MineAreaTask implements Task {
                 failures = 0;
                 continue;
             }
+            if (!context.actions().isBreakable(pos)) {
+                skipped++;
+                index++;
+                continue;
+            }
             if (!context.actions().canReach(pos)) {
                 skipped++;
                 index++;
@@ -86,11 +92,15 @@ public final class MineAreaTask implements Task {
                 failures = 0;
                 lastAttempt = null;
             } else {
-                if (!pos.equals(lastAttempt)) {
+                int stage = context.actions().breakProgress();
+                if (!pos.equals(lastAttempt) || stage != lastStage) {
+                    // 换了目标，或破坏进度在推进：都不算失败
                     lastAttempt = pos;
+                    lastStage = stage;
                     failures = 0;
+                } else {
+                    failures++;
                 }
-                failures++;
                 if (failures > context.config().maxBlockRetries) {
                     context.actions().message("无法破坏 " + format(pos) + "，任务中止");
                     return TaskStatus.FAILED;

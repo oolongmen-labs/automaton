@@ -123,6 +123,7 @@
 
 - **0.1.0**：建立四版本 Gradle 子母项目；完成任务引擎、选区、挖掘、填充、定向重复搭建、
   客户端指令、按键与配置；通过 26.1.2 / 26.2 / 26.3 / 26.4 四套依赖的本地编译。
+- **0.1.1（未发布）**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
 
 ---
 
@@ -216,3 +217,5 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and roadmap.
 - **0.1.0**: four-version Gradle multi-project; task engine, selection, mining, filling,
   directional repeat building, client commands, keybinds and config; verified against
   26.1.2 / 26.2 / 26.3 / 26.4 dependency sets.
+- **0.1.1 (unreleased)**: mining failure detection now follows destroy progress; fluids and
+  indestructible blocks are skipped, so slow blocks such as obsidian are not aborted.

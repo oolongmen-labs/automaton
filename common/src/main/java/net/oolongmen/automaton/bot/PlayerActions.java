@@ -30,6 +30,12 @@ public interface PlayerActions {
     /** 对目标方块推进一次挖掘，返回该方块是否已经消失。 */
     boolean breakBlockTick(BlockPos pos);
 
+    /** 当前挖掘进度阶段（0-9），用于区分“敲不动”和“正在敲”。 */
+    int breakProgress();
+
+    /** 是否可以挖：排除流体与不可破坏方块。 */
+    boolean isBreakable(BlockPos pos);
+
     /** 尝试放置一个方块，返回这次交互是否被客户端接受。 */
     boolean placeBlock(BlockPos pos, Block block);
 

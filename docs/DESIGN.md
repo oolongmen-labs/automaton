@@ -64,12 +64,13 @@ TaskStatus tick(TaskContext context);
 
 单个方块的流程：
 
-1. 跳过已经是空气的格子（可重复执行）；
+1. 跳过已经是空气的格子（可重复执行），以及流体、基岩这类挖不动的方块；
 2. `canReach`：眼睛到方块中心距离 ≤ `player.blockInteractionRange()`，不满足就跳过；
 3. 视线没对准时先 `lookAt`，这一 tick 不做别的（模拟“先看再挖”）；
 4. `startDestroyBlock(pos, side)` 起手，之后每 tick `continueDestroyBlock(pos, side)`；
 5. 每次动作后检查 `level.getBlockState(pos).isAir()`，确认真的掉了才前进；
-6. 同一个方块连续失败超过 `maxBlockRetries` 次 → 任务失败，而不是无限重试。
+6. 只有“破坏进度停滞”才计失败：进度阶段（0-9）变化就清零，
+   连续 `maxBlockRetries` 次没变化才判定任务失败。黑曜石这类慢方块不会被误判。
 
 几个细节：
 

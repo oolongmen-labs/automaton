@@ -137,6 +137,24 @@ public final class ClientPlayerActions implements PlayerActions {
     }
 
     @Override
+    public int breakProgress() {
+        MultiPlayerGameMode gameMode = client.gameMode;
+        return gameMode == null ? 0 : gameMode.getDestroyStage();
+    }
+
+    @Override
+    public boolean isBreakable(BlockPos pos) {
+        if (client.level == null) {
+            return false;
+        }
+        BlockState state = client.level.getBlockState(pos);
+        if (!state.getFluidState().isEmpty()) {
+            return false;
+        }
+        return state.getDestroySpeed(client.level, pos) >= 0.0F;
+    }
+
+    @Override
     public boolean placeBlock(BlockPos pos, Block block) {
         LocalPlayer player = client.player;
         MultiPlayerGameMode gameMode = client.gameMode;
