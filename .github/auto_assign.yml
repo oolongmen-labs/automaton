@@ -1,0 +1,8 @@
+# PR 流程默认关闭（改动直接推 main）。若以后启用 PR，可复用此配置自动指派审查人。
+addReviewers: true
+addAssignees: false
+reviewers:
+  - RailwayLoverLM
+numberOfReviewers: 1
+skipKeywords:
+  - wip

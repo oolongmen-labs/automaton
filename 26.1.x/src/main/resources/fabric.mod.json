@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "Client-side player automation for repetitive building and mining.",
+  "authors": ["oolongmen-labs"],
+  "contact": {
+    "homepage": "https://github.com/oolongmen-labs/automaton",
+    "sources": "https://github.com/oolongmen-labs/automaton"
+  },
+  "license": "MIT",
+  "icon": "assets/automaton/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.oolongmen.automaton.AutomatonClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_range}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

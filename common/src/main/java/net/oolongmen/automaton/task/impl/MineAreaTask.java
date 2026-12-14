@@ -1,0 +1,118 @@
+package net.oolongmen.automaton.task.impl;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.oolongmen.automaton.selection.BlockSelection;
+import net.oolongmen.automaton.task.Task;
+import net.oolongmen.automaton.task.TaskContext;
+import net.oolongmen.automaton.task.TaskStatus;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * 挖掘选区：按由近到远排序，逐个推进破坏进度。
+ * 一次只处理一个方块，破坏完成后再取下一个，避免“多点同时开挖”被服务端拒绝。
+ */
+public final class MineAreaTask implements Task {
+    private final BlockSelection selection;
+    private final Predicate<BlockState> filter;
+    private final List<BlockPos> targets = new ArrayList<>();
+
+    private int index;
+    private int mined;
+    private int skipped;
+    private int failures;
+    private int cooldown;
+    private BlockPos lastAttempt;
+
+    public MineAreaTask(BlockSelection selection, Predicate<BlockState> filter) {
+        this.selection = selection;
+        this.filter = filter;
+    }
+
+    @Override
+    public String name() {
+        return "挖掘选区";
+    }
+
+    @Override
+    public void onStart(TaskContext context) {
+        int limit = context.config().maxSelectionVolume;
+        List<BlockPos> candidates = selection.snapshot(BlockSelection.Order.NEAREST, context.actions().playerPos(), limit);
+        for (BlockPos pos : candidates) {
+            if (filter.test(context.actions().stateAt(pos))) {
+                targets.add(pos);
+            }
+        }
+        if (selection.volume() > limit) {
+            context.actions().message("选区超过上限，只处理前 " + limit + " 格");
+        }
+        context.actions().message("待挖掘方块: " + targets.size());
+    }
+
+    @Override
+    public TaskStatus tick(TaskContext context) {
+        if (cooldown > 0) {
+            cooldown--;
+            return TaskStatus.RUNNING;
+        }
+
+        while (index < targets.size()) {
+            BlockPos pos = targets.get(index);
+            if (context.actions().isAir(pos)) {
+                index++;
+                failures = 0;
+                continue;
+            }
+            if (!context.actions().canReach(pos)) {
+                skipped++;
+                index++;
+                continue;
+            }
+
+            Vec3 center = Vec3.atCenterOf(pos);
+            if (!context.actions().lookAligned(center, context.config().lookToleranceDegrees)) {
+                context.actions().lookAt(center);
+                return TaskStatus.RUNNING;
+            }
+
+            boolean gone = context.actions().breakBlockTick(pos);
+            if (gone) {
+                mined++;
+                index++;
+                failures = 0;
+                lastAttempt = null;
+            } else {
+                if (!pos.equals(lastAttempt)) {
+                    lastAttempt = pos;
+                    failures = 0;
+                }
+                failures++;
+                if (failures > context.config().maxBlockRetries) {
+                    context.actions().message("无法破坏 " + format(pos) + "，任务中止");
+                    return TaskStatus.FAILED;
+                }
+            }
+            cooldown = context.config().actionDelayTicks;
+            return TaskStatus.RUNNING;
+        }
+        return TaskStatus.DONE;
+    }
+
+    @Override
+    public void onStop(TaskContext context, boolean completed) {
+        context.actions().message("挖掘结束：完成 " + mined + " 格，跳过 " + skipped + " 格");
+    }
+
+    @Override
+    public String progress() {
+        return mined + "/" + targets.size();
+    }
+
+    private static String format(BlockPos pos) {
+        return pos.getX() + "," + pos.getY() + "," + pos.getZ();
+    }
+}

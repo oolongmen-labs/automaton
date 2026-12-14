@@ -1,0 +1,9 @@
+plugins {
+    // 在根工程统一解析 Loom 版本，子项目直接 apply，无需重复声明版本号
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+// 根工程只负责聚合，具体构建逻辑在 gradle/version-project.gradle
+subprojects {
+    group = rootProject.property('maven_group')
+}
