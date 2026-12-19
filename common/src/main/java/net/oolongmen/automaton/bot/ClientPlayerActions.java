@@ -131,8 +131,12 @@ public final class ClientPlayerActions implements PlayerActions {
             return doBreak(gameMode, player, pos);
         }
         if (!selectBestTool(pos)) {
-            // 没有可用工具时不空手硬挖，交给任务层去补工具/暂停
-            return false;
+            if (!canMineByHand(pos)) {
+                // 需要正确工具且背包里没有可用的，交给任务层去补工具/暂停
+                return false;
+            }
+            // 徒手能挖的方块：先把手里的坏工具/不合适的工具换成空手，避免白掉耐久
+            holdBareHand();
         }
         return doBreak(gameMode, player, pos);
     }
@@ -164,6 +168,31 @@ public final class ClientPlayerActions implements PlayerActions {
             return false;
         }
         return state.getDestroySpeed(client.level, pos) >= 0.0F;
+    }
+
+    @Override
+    public boolean isUnbreakable(BlockPos pos) {
+        if (client.level == null) {
+            return false;
+        }
+        BlockState state = client.level.getBlockState(pos);
+        return !state.isAir() && state.getDestroySpeed(client.level, pos) < 0.0F;
+    }
+
+    @Override
+    public boolean canMineByHand(BlockPos pos) {
+        if (client.level == null) {
+            return false;
+        }
+        BlockState state = client.level.getBlockState(pos);
+        if (state.isAir() || !state.getFluidState().isEmpty()) {
+            return false;
+        }
+        if (state.getDestroySpeed(client.level, pos) < 0.0F) {
+            return false;
+        }
+        // 原版语义：不需要“正确工具”才掉落，徒手就能挖到东西
+        return !state.requiresCorrectToolForDrops();
     }
 
     @Override
@@ -403,6 +432,25 @@ public final class ClientPlayerActions implements PlayerActions {
             return true;
         }
         return swapToHotbar(player, bestSlot);
+    }
+
+    /** 把主手换成空手（或非耐久物品），避免用快坏的/不合适的工具徒手敲方块掉耐久。 */
+    private void holdBareHand() {
+        LocalPlayer player = client.player;
+        if (player == null) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        if (!inventory.getItem(inventory.getSelectedSlot()).isDamageableItem()) {
+            return;
+        }
+        for (int slot = 0; slot < 9; slot++) {
+            if (!inventory.getItem(slot).isDamageableItem()) {
+                inventory.setSelectedSlot(slot);
+                return;
+            }
+        }
+        // 快捷栏全是耐久物品：没有干净的空手可用，只能用当前格继续
     }
 
     /** 能有效挖这个方块、且剩余耐久不低于 1/4 的工具。 */

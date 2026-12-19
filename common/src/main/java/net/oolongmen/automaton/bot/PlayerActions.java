@@ -36,6 +36,12 @@ public interface PlayerActions {
     /** 是否可以挖：排除流体与不可破坏方块。 */
     boolean isBreakable(BlockPos pos);
 
+    /** 是否完全不可破坏（基岩、屏障等，硬度 < 0）。 */
+    boolean isUnbreakable(BlockPos pos);
+
+    /** 这个方块是否允许空手挖（不需要正确工具，徒手也能挖掉并拿到掉落物）。 */
+    boolean canMineByHand(BlockPos pos);
+
     /** 尝试放置一个方块，返回这次交互是否被客户端接受。 */
     boolean placeBlock(BlockPos pos, Block block);
 

@@ -30,6 +30,9 @@ public final class MineAreaTask implements Task {
     private int cooldown;
     private int lastStage;
     private BlockPos lastAttempt;
+    /** 已经决定“没有工具可用，改为空手”的记录，避免每格都去箱子重试。 */
+    private boolean handMode;
+    private boolean handFallbackNotified;
 
     public MineAreaTask(BlockSelection selection, Predicate<BlockState> filter) {
         this.selection = selection;
@@ -71,6 +74,10 @@ public final class MineAreaTask implements Task {
                 continue;
             }
             if (!context.actions().isBreakable(pos)) {
+                if (context.actions().isUnbreakable(pos)) {
+                    String name = context.actions().stateAt(pos).getBlock().getName().getString();
+                    context.actions().message("跳过不可挖掘方块 " + name + " (" + format(pos) + ")");
+                }
                 skipped++;
                 index++;
                 continue;
@@ -89,15 +96,34 @@ public final class MineAreaTask implements Task {
                 }
             }
 
-            if (context.config().autoTool && !context.actions().creative()
-                    && !context.actions().hasUsableTool(pos)) {
-                RestockStatus restock = context.actions().restockTool(pos);
-                if (restock == RestockStatus.BUSY) {
-                    return TaskStatus.RUNNING;
-                }
-                if (restock != RestockStatus.READY) {
-                    context.actions().message("没有可用工具，且箱子无法补充，已暂停；补充工具后按 G 继续");
-                    return TaskStatus.PAUSED;
+            boolean usableTool = context.actions().hasUsableTool(pos);
+            if (usableTool) {
+                handMode = false;
+                handFallbackNotified = false;
+            }
+            if (context.config().autoTool && !context.actions().creative() && !usableTool) {
+                boolean handOk = context.actions().canMineByHand(pos);
+                if (!handMode || !handOk) {
+                    // 背包没工具：先去箱子补；补不到再决定空手还是暂停
+                    RestockStatus restock = context.actions().restockTool(pos);
+                    if (restock == RestockStatus.BUSY) {
+                        return TaskStatus.RUNNING;
+                    }
+                    if (restock == RestockStatus.READY) {
+                        handMode = false;
+                    } else if (handOk) {
+                        handMode = true;
+                        if (!handFallbackNotified) {
+                            handFallbackNotified = true;
+                            context.actions().message("背包与箱子都没有可用工具，改为空手挖掘");
+                        }
+                    } else {
+                        context.actions().message("没有可用工具，且箱子无法补充，已暂停；补充工具后按 G 继续");
+                        return TaskStatus.PAUSED;
+                    }
+                } else if (!handFallbackNotified) {
+                    handFallbackNotified = true;
+                    context.actions().message("背包与箱子都没有可用工具，改为空手挖掘");
                 }
             }
 

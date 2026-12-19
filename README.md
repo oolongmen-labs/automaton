@@ -41,7 +41,10 @@
 - **安全阀**：打开界面、玩家受伤、离开世界自动暂停或停止；单方块连续失败自动放弃。
 - **全背包取料**：放置方块时会从快捷栏和主背包（0-35 槽）一起找，自动换到快捷栏空位。
 - **智能选工具**：从整个背包挑对该方块挖掘速度最高、且耐久不低于 1/4 的工具；耐久低于 1/4
-  自动换下一把；都不可用时去登记过的箱子补一把耐久超过 1/4 的合适工具，仍没有则暂停任务等待处理。
+  自动换下一把；都不可用时去登记过的箱子补一把耐久超过 1/4 的合适工具。
+  箱子也没有时，**徒手就能挖的方块**（泥土、沙子、木头等不需要正确工具的）回退空手挖掘，
+  并把手里的坏工具换下避免白掉耐久；必须用正确工具的方块（如石头）才暂停等待处理。
+- **不可破坏方块**：基岩、屏障等直接跳过并在聊天栏提示，不会死循环。
 - **近距离寻路**：目标够不着时自动沿可行走表面走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、
   闭合的活板门等；排除大型垂滴叶和会持续掉血的方块），最多 128 格 / 8192 节点。
 - **箱子补料**：可登记多个箱子或木桶，材料不足时按登记顺序依次走过去开箱取料，取完自动关界面。
@@ -204,8 +207,12 @@ each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEY
 - **Safety valves**: pause when a screen opens, stop on damage or world exit, give up after repeated failures.
 - **Whole-inventory sourcing**: block placement searches all 36 slots and swaps the stack into an empty hotbar slot.
 - **Smart tool choice**: picks the fastest tool for the block from all 36 slots, ignoring tools below
-  25% durability; switches to the next one automatically, restocks a suitable tool above 25% from
-  registered chests, and pauses the task when none is available.
+  25% durability; switches to the next one automatically and restocks a suitable tool above 25% from
+  registered chests. When no tool is left, blocks that do not require a correct tool (dirt, sand,
+  logs, ...) are mined bare-handed — any worn tool is put away first — and only blocks that need a
+  proper tool (stone, ...) pause the task.
+- **Unbreakable blocks**: bedrock, barriers and the like are skipped with a chat notice instead of
+  looping forever.
 - **Short-range pathfinding**: walks to out-of-reach targets over full blocks, stairs, slabs, fences,
   closed fence gates, closed trapdoors and other walkable surfaces (big dripleaf and damaging blocks are
   excluded), up to 128 blocks / 8192 nodes.
@@ -293,4 +300,4 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   放置材料从 0-35 槽获取并自动换到快捷栏；A* 寻路走到够不着的目标（完整方块/楼梯/台阶/
   栅栏/闭合栅栏门/闭合活板门等，排除大型垂滴叶与伤害方块，128 格 / 8192 节点）；
   箱子/木桶补料（准星、绝对坐标、`~` 相对坐标）；全背包选最佳工具、耐久低于 1/4 停用、
-  箱子补工具、补不到暂停等待处理。
+  箱子补工具；徒手可挖的方块在无工具时回退空手，需工具的方块才暂停；不可破坏方块跳过并提示。
