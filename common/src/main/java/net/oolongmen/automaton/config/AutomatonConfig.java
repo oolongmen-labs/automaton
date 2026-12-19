@@ -3,6 +3,7 @@ package net.oolongmen.automaton.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
 import net.oolongmen.automaton.Automaton;
 
 import java.io.IOException;
@@ -10,6 +11,8 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 运行参数。全部是“安全阀”，宁可慢一点，也不要一 tick 刷爆客户端。
@@ -46,6 +49,21 @@ public final class AutomatonConfig {
 
     /** 是否允许覆盖可替换方块（草、雪、水等）。 */
     public boolean replaceSoftBlocks = true;
+
+    /** 够不着目标时是否自动寻路走过去。 */
+    public boolean autoWalk = true;
+
+    /** 寻路的最大直线距离（格）。 */
+    public int maxPathDistance = 128;
+
+    /** 单次寻路最多展开的节点数。 */
+    public int maxPathNodes = 8192;
+
+    /** 材料不足时是否允许去箱子补料。 */
+    public boolean autoRestock = true;
+
+    /** 补料箱子顺序，元素格式 "x,y,z"。 */
+    public List<String> chests = new ArrayList<>();
 
     public static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve(Automaton.MOD_ID + ".json");
@@ -86,6 +104,57 @@ public final class AutomatonConfig {
         actionDelayTicks = clamp(actionDelayTicks, 0, 40);
         lookToleranceDegrees = Math.max(1.0, Math.min(30.0, lookToleranceDegrees));
         maxBlockRetries = clamp(maxBlockRetries, 1, 20);
+        maxPathDistance = clamp(maxPathDistance, 8, 512);
+        maxPathNodes = clamp(maxPathNodes, 256, 65_536);
+        if (chests == null) {
+            chests = new ArrayList<>();
+        }
+    }
+
+    /** 把配置里的 "x,y,z" 解析成方块坐标，坏数据直接跳过。 */
+    public List<BlockPos> chestPositions() {
+        List<BlockPos> result = new ArrayList<>();
+        if (chests == null) {
+            return result;
+        }
+        for (String entry : chests) {
+            BlockPos pos = parse(entry);
+            if (pos != null) {
+                result.add(pos);
+            }
+        }
+        return result;
+    }
+
+    public void addChest(BlockPos pos) {
+        if (chests == null) {
+            chests = new ArrayList<>();
+        }
+        chests.add(pos.getX() + "," + pos.getY() + "," + pos.getZ());
+    }
+
+    public void clearChests() {
+        if (chests == null) {
+            chests = new ArrayList<>();
+        }
+        chests.clear();
+    }
+
+    private static BlockPos parse(String entry) {
+        if (entry == null) {
+            return null;
+        }
+        String[] parts = entry.split(",");
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            return new BlockPos(Integer.parseInt(parts[0].trim()),
+                    Integer.parseInt(parts[1].trim()),
+                    Integer.parseInt(parts[2].trim()));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static int clamp(int value, int min, int max) {

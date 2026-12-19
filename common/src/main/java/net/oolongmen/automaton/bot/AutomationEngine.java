@@ -92,6 +92,7 @@ public final class AutomationEngine {
             if (current != null && taskStarted) {
                 current.onStop(context, false);
             }
+            context.actions().halt();
             if (!queue.isEmpty() || state != State.IDLE) {
                 context.actions().message("已停止" + (reason == null || reason.isBlank() ? "" : "：" + reason));
             }
@@ -111,8 +112,10 @@ public final class AutomationEngine {
             stop("已离开世界");
             return;
         }
-        // 26.2 起 Minecraft 不再公开 screen 字段，用“鼠标是否被锁定”判断是否打开了界面
-        if (config.pauseOnScreen && !client.mouseHandler.isMouseGrabbed()) {
+        // 26.2 起 Minecraft 不再公开 screen 字段，用“鼠标是否被锁定”判断是否打开了界面。
+        // 补料时需要打开箱子界面，这一段必须放行。
+        if (config.pauseOnScreen && !client.mouseHandler.isMouseGrabbed() && !context.actions().isRestocking()) {
+            context.actions().pauseMovement();
             return;
         }
         if (config.stopOnDamage && lastHealth >= 0.0F && client.player.getHealth() < lastHealth - 0.5F) {
@@ -135,6 +138,7 @@ public final class AutomationEngine {
         TaskStatus status = task.tick(context);
         if (status == TaskStatus.DONE) {
             task.onStop(context, true);
+            context.actions().halt();
             context.actions().message("任务完成: " + task.name());
             queue.poll();
             taskStarted = false;

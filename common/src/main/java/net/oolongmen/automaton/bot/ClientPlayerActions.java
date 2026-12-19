@@ -8,6 +8,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,11 +27,15 @@ import net.oolongmen.automaton.util.MathUtil;
 public final class ClientPlayerActions implements PlayerActions {
     private final Minecraft client;
     private final AutomatonConfig config;
+    private final WalkController walker;
+    private final RestockController restock;
     private BlockPos breaking;
 
     public ClientPlayerActions(Minecraft client, AutomatonConfig config) {
         this.client = client;
         this.config = config;
+        this.walker = new WalkController(client, config);
+        this.restock = new RestockController(client, config, walker, this);
     }
 
     @Override
@@ -196,17 +203,62 @@ public final class ClientPlayerActions implements PlayerActions {
         if (player == null) {
             return false;
         }
+        Inventory inventory = player.getInventory();
         ItemStack wanted = new ItemStack(block);
         for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
+            ItemStack stack = inventory.getItem(slot);
             if (!stack.isEmpty() && ItemStack.isSameItem(stack, wanted)) {
-                if (player.getInventory().getSelectedSlot() != slot) {
-                    player.getInventory().setSelectedSlot(slot);
+                if (inventory.getSelectedSlot() != slot) {
+                    inventory.setSelectedSlot(slot);
                 }
                 return true;
             }
         }
+        // 主背包里找同款，再用“数字键交换”把它换到快捷栏空位
+        for (int slot = 9; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && ItemStack.isSameItem(stack, wanted)) {
+                return swapToHotbar(player, slot);
+            }
+        }
         return false;
+    }
+
+    /** 用原版 SWAP（数字键）把主背包槽位换到快捷栏；优先空位，否则换当前选中格。 */
+    private boolean swapToHotbar(LocalPlayer player, int inventorySlot) {
+        MultiPlayerGameMode gameMode = client.gameMode;
+        if (gameMode == null) {
+            return false;
+        }
+        Inventory inventory = player.getInventory();
+        int hotbar = -1;
+        for (int slot = 0; slot < 9; slot++) {
+            if (inventory.getItem(slot).isEmpty()) {
+                hotbar = slot;
+                break;
+            }
+        }
+        if (hotbar < 0) {
+            hotbar = inventory.getSelectedSlot();
+        }
+        int menuSlot = menuSlotOf(player, inventory, inventorySlot);
+        if (menuSlot < 0) {
+            return false;
+        }
+        gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, hotbar, ContainerInput.SWAP, player);
+        inventory.setSelectedSlot(hotbar);
+        return true;
+    }
+
+    /** 找到背包槽位在玩家物品栏菜单里的槽位号，避免硬编码 9..44 的偏移。 */
+    private int menuSlotOf(LocalPlayer player, Inventory inventory, int inventorySlot) {
+        for (int i = 0; i < player.inventoryMenu.slots.size(); i++) {
+            Slot slot = player.inventoryMenu.slots.get(i);
+            if (slot.container == inventory && slot.index == inventorySlot) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override
@@ -219,13 +271,49 @@ public final class ClientPlayerActions implements PlayerActions {
             return true;
         }
         ItemStack wanted = new ItemStack(block);
-        for (int slot = 0; slot < 9; slot++) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (!stack.isEmpty() && ItemStack.isSameItem(stack, wanted)) {
                 return true;
             }
         }
         return false;
+    }
+
+    @Override
+    public WalkStatus walkTo(BlockPos target) {
+        WalkStatus status = walker.tick(target);
+        if (status == WalkStatus.MOVING) {
+            // 走动会中断当前破坏进度，回到目标后重新开始
+            breaking = null;
+        }
+        return status;
+    }
+
+    @Override
+    public void pauseMovement() {
+        walker.pauseMovement();
+    }
+
+    @Override
+    public void stopWalking() {
+        walker.stop();
+    }
+
+    @Override
+    public boolean isRestocking() {
+        return restock.isRestocking();
+    }
+
+    @Override
+    public RestockStatus restock(Block block, int needed) {
+        return restock.tick(block, needed);
+    }
+
+    @Override
+    public void halt() {
+        walker.stop();
+        restock.cancel();
     }
 
     @Override

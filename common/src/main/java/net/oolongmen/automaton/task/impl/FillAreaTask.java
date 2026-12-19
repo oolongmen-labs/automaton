@@ -3,6 +3,8 @@ package net.oolongmen.automaton.task.impl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+import net.oolongmen.automaton.bot.RestockStatus;
+import net.oolongmen.automaton.bot.WalkStatus;
 import net.oolongmen.automaton.selection.BlockSelection;
 import net.oolongmen.automaton.task.Task;
 import net.oolongmen.automaton.task.TaskContext;
@@ -44,7 +46,8 @@ public final class FillAreaTask implements Task {
             context.actions().message("选区超过上限，只处理前 " + limit + " 格");
         }
         if (!context.actions().hasMaterial(block)) {
-            context.actions().message("背包快捷栏里没有目标方块，任务会失败");
+            context.actions().message("背包里没有目标方块" + (context.config().chestPositions().isEmpty()
+                    ? "，任务会失败" : "，材料不足时会去箱子补充"));
         }
     }
 
@@ -67,13 +70,25 @@ public final class FillAreaTask implements Task {
                 continue;
             }
             if (!context.actions().canReach(pos)) {
-                skipped++;
-                index++;
-                continue;
+                WalkStatus walk = context.actions().walkTo(pos);
+                if (walk == WalkStatus.MOVING) {
+                    return TaskStatus.RUNNING;
+                }
+                if (walk != WalkStatus.ARRIVED) {
+                    skipped++;
+                    index++;
+                    continue;
+                }
             }
             if (!context.actions().hasMaterial(block)) {
-                context.actions().message("材料耗尽，任务中止");
-                return TaskStatus.FAILED;
+                RestockStatus restock = context.actions().restock(block, Math.max(1, targets.size() - index));
+                if (restock == RestockStatus.BUSY) {
+                    return TaskStatus.RUNNING;
+                }
+                if (restock != RestockStatus.READY) {
+                    context.actions().message("材料耗尽，任务中止");
+                    return TaskStatus.FAILED;
+                }
             }
 
             Vec3 center = Vec3.atCenterOf(pos);

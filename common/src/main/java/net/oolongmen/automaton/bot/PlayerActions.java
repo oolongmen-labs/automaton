@@ -39,10 +39,29 @@ public interface PlayerActions {
     /** 尝试放置一个方块，返回这次交互是否被客户端接受。 */
     boolean placeBlock(BlockPos pos, Block block);
 
-    /** 把指定方块换到主手，返回是否成功。 */
+    /** 把指定方块换到主手，返回是否成功；会从整个背包（0-35 槽）找材料。 */
     boolean ensureHeld(Block block);
 
+    /** 背包（含主背包）里是否有该方块。 */
     boolean hasMaterial(Block block);
+
+    /** 走到能操作目标方块的位置；每 tick 调用一次，返回 MOVING 就继续等待。 */
+    WalkStatus walkTo(BlockPos target);
+
+    /** 松开行走按键（暂停/停止时调用）。 */
+    void pauseMovement();
+
+    /** 立即停止寻路并松开按键。 */
+    void stopWalking();
+
+    /** 是否正在走向箱子或正在打开箱子界面。 */
+    boolean isRestocking();
+
+    /** 材料不足时按配置顺序去箱子补料。 */
+    RestockStatus restock(Block block, int needed);
+
+    /** 停止一切移动与补料。 */
+    void halt();
 
     boolean creative();
 

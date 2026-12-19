@@ -14,7 +14,7 @@
 | Mod ID | `automaton` |
 | 包名 | `net.oolongmen.automaton` |
 | 类型 | 纯客户端（`environment: client`） |
-| 当前版本 | 0.1.0 |
+| 当前版本 | 0.2.0 |
 | 许可 | MIT |
 | 依赖 | Fabric Loader ≥ 0.20.1、Fabric API、Java 25 |
 | 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 |
@@ -23,15 +23,15 @@
 
 | 目录 | Gradle 项目 | Minecraft | Fabric API | 产物 |
 | --- | --- | --- | --- | --- |
-| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
-| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
-| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
+| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.2.0+26.1.2.jar` |
+| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.2.0+26.2.jar` |
+| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.2.0+26.3.jar` |
+| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.2.0+26.4.jar` |
 
 四个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
 `src/main/java/.../compat/` 里（例如 26.3 起 `InputConstants.Type.KEYSYM` 改名为 `KEYBOARD`）。
 
-## 已实现（0.1.0）
+## 已实现（0.2.0）
 
 - **选区**：`pos1` / `pos2` 两个角点，自动排序、体积上限保护。
 - **挖掘选区**：由近到远逐个开挖，可按方块过滤，自动换最合适的工具，平滑转视角。
@@ -39,6 +39,10 @@
 - **定向重复搭建**：`wall`（沿方向延伸的竖墙）、`floor`（单格宽地面）、`pillar`（逐格柱体）。
 - **任务队列**：多条指令排队执行，支持暂停/继续/停止。
 - **安全阀**：打开界面、玩家受伤、离开世界自动暂停或停止；单方块连续失败自动放弃。
+- **全背包取料**：放置方块时会从快捷栏和主背包（0-35 槽）一起找，自动换到快捷栏空位。
+- **近距离寻路**：目标够不着时自动沿可行走表面走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、
+  闭合的活板门等；排除大型垂滴叶和会持续掉血的方块），最多 128 格 / 8192 节点。
+- **箱子补料**：可登记多个箱子或木桶，材料不足时按登记顺序依次走过去开箱取料，取完自动关界面。
 - **配置**：`config/automaton.json`，也可用指令临时调整动作间隔与选区上限。
 
 ## 使用
@@ -58,6 +62,9 @@
 /automaton mine [方块]
 /automaton fill <方块>
 /automaton build <wall|floor|pillar> <north|south|east|west|up|down> <长度> <高度> <方块>
+/automaton chest add [<x> <y> <z>]
+/automaton chest list
+/automaton chest clear
 /automaton delay <0-40>
 /automaton volume <1-262144>
 /automaton pause | resume | stop
@@ -76,6 +83,17 @@
 /automaton pos2
 /automaton mine stone
 ```
+
+示例：把两个箱子登记为补料点，之后放置材料不足时会依次前往
+
+```text
+/automaton chest add
+/automaton chest add ~8 ~ ~
+/automaton chest list
+```
+
+`chest add` 不带参数时取准星指向的箱子/木桶；带三个参数时支持绝对坐标和 `~` 相对坐标。
+只接受普通箱子和木桶，陷阱箱、末影箱不会自动打开。
 
 完整指令说明见 [docs/COMMANDS.md](docs/COMMANDS.md)。
 
@@ -123,7 +141,11 @@
 
 - **0.1.0**：建立四版本 Gradle 子母项目；完成任务引擎、选区、挖掘、填充、定向重复搭建、
   客户端指令、按键与配置；通过 26.1.2 / 26.2 / 26.3 / 26.4 四套依赖的本地编译。
-- **0.1.1（未发布）**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
+- **0.1.1**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
+- **0.2.0**：放置材料改为从整个背包（0-35 槽）获取并自动换到快捷栏；新增 A* 寻路，
+  够不着目标时自动走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、闭合的活板门等，
+  排除大型垂滴叶与伤害方块，上限 128 格 / 8192 节点）；新增箱子/木桶补料，
+  支持准星、绝对坐标与 `~` 相对坐标登记，材料不足时按顺序前往并自动开箱取料。
 
 ---
 
@@ -144,7 +166,7 @@ left/right-click interactions a player would, just more patiently.
 | Mod ID | `automaton` |
 | Package | `net.oolongmen.automaton` |
 | Side | Client only (`environment: client`) |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | License | MIT |
 | Requires | Fabric Loader ≥ 0.20.1, Fabric API, Java 25 |
 | Targets | 26.1.x / 26.2 / 26.3 / 26.4 |
@@ -153,16 +175,16 @@ left/right-click interactions a player would, just more patiently.
 
 | Folder | Gradle project | Minecraft | Fabric API | Artifact |
 | --- | --- | --- | --- | --- |
-| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
-| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
-| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
+| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.2.0+26.1.2.jar` |
+| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.2.0+26.2.jar` |
+| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.2.0+26.3.jar` |
+| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.2.0+26.4.jar` |
 
 All four subprojects compile the same sources from `common/`. The few genuine API differences live in
 each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEYSYM` became
 `KEYBOARD` in 26.3).
 
-## Features (0.1.0)
+## Features (0.2.0)
 
 - **Selection** with `pos1` / `pos2`, automatic min/max ordering and a volume cap.
 - **Mine area**: nearest-first, optional block filter, auto tool switching, smooth aiming.
@@ -170,6 +192,12 @@ each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEY
 - **Directional repeat building**: `wall`, `floor`, `pillar`.
 - **Task queue** with pause / resume / stop.
 - **Safety valves**: pause when a screen opens, stop on damage or world exit, give up after repeated failures.
+- **Whole-inventory sourcing**: block placement searches all 36 slots and swaps the stack into an empty hotbar slot.
+- **Short-range pathfinding**: walks to out-of-reach targets over full blocks, stairs, slabs, fences,
+  closed fence gates, closed trapdoors and other walkable surfaces (big dripleaf and damaging blocks are
+  excluded), up to 128 blocks / 8192 nodes.
+- **Chest restocking**: register one or more chests or barrels; when materials run out the bot walks to
+  them in order, opens the container, shift-clicks the material into the inventory and closes it.
 - **Config** at `config/automaton.json`, plus in-game commands for delay and volume.
 
 ## Usage
@@ -184,10 +212,19 @@ Keys: `G` toggles pause/resume, `H` stops and clears the queue.
 /automaton mine [block]
 /automaton fill <block>
 /automaton build <wall|floor|pillar> <north|south|east|west|up|down> <length> <height> <block>
+/automaton chest add [<x> <y> <z>]
+/automaton chest list
+/automaton chest clear
+/automaton chest add [<x> <y> <z>]
+/automaton chest list
+/automaton chest clear
 /automaton delay <0-40>
 /automaton volume <1-262144>
 /automaton pause | resume | stop
 ```
+
+Register chests with `chest add` (crosshair target when no coordinates are given, absolute or `~`
+relative coordinates otherwise); only plain chests and barrels are accepted.
 
 Example — build a 16×3 stone brick wall to the north:
 
@@ -217,5 +254,10 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and roadmap.
 - **0.1.0**: four-version Gradle multi-project; task engine, selection, mining, filling,
   directional repeat building, client commands, keybinds and config; verified against
   26.1.2 / 26.2 / 26.3 / 26.4 dependency sets.
-- **0.1.1 (unreleased)**: mining failure detection now follows destroy progress; fluids and
-  indestructible blocks are skipped, so slow blocks such as obsidian are not aborted.
+- **0.1.1**: mining failure detection follows destroy progress; fluids and indestructible blocks are
+  skipped, so slow blocks such as obsidian are not aborted.
+- **0.2.0**: block placement now sources materials from all 36 inventory slots and swaps them into the
+  hotbar; added A* pathfinding to out-of-reach targets over walkable surfaces (full blocks, stairs,
+  slabs, fences, closed fence gates, closed trapdoors; big dripleaf and damaging blocks excluded,
+  capped at 128 blocks / 8192 nodes); added chest/barrel restocking registered by crosshair, absolute
+  or `~` relative coordinates, visited in order when materials run out.

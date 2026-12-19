@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+import net.oolongmen.automaton.bot.RestockStatus;
+import net.oolongmen.automaton.bot.WalkStatus;
 import net.oolongmen.automaton.task.Task;
 import net.oolongmen.automaton.task.TaskContext;
 import net.oolongmen.automaton.task.TaskStatus;
@@ -80,7 +82,9 @@ public final class BuildRepeatTask implements Task {
             }
         }
         if (!context.actions().hasMaterial(block)) {
-            context.actions().message("快捷栏里没有建筑材料");
+            context.actions().message(context.config().chestPositions().isEmpty()
+                    ? "背包里没有建筑材料"
+                    : "背包里没有建筑材料，材料不足时会去箱子补充");
         }
         context.actions().message("计划放置 " + targets.size() + " 格");
     }
@@ -103,13 +107,25 @@ public final class BuildRepeatTask implements Task {
                 index++;
                 continue;
             }
-            if (!context.actions().canReach(pos)) {
-                context.actions().message("目标 " + pos.toShortString() + " 超出触及范围，请靠近后重试");
-                return TaskStatus.FAILED;
-            }
             if (!context.actions().hasMaterial(block)) {
-                context.actions().message("材料耗尽，任务中止");
-                return TaskStatus.FAILED;
+                RestockStatus restock = context.actions().restock(block, Math.max(1, targets.size() - index));
+                if (restock == RestockStatus.BUSY) {
+                    return TaskStatus.RUNNING;
+                }
+                if (restock != RestockStatus.READY) {
+                    context.actions().message("材料耗尽，任务中止");
+                    return TaskStatus.FAILED;
+                }
+            }
+            if (!context.actions().canReach(pos)) {
+                WalkStatus walk = context.actions().walkTo(pos);
+                if (walk == WalkStatus.MOVING) {
+                    return TaskStatus.RUNNING;
+                }
+                if (walk != WalkStatus.ARRIVED) {
+                    context.actions().message("无法到达 " + pos.toShortString() + "，任务中止");
+                    return TaskStatus.FAILED;
+                }
             }
 
             Vec3 center = Vec3.atCenterOf(pos);

@@ -3,6 +3,7 @@ package net.oolongmen.automaton.task.impl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.oolongmen.automaton.bot.WalkStatus;
 import net.oolongmen.automaton.selection.BlockSelection;
 import net.oolongmen.automaton.task.Task;
 import net.oolongmen.automaton.task.TaskContext;
@@ -74,9 +75,17 @@ public final class MineAreaTask implements Task {
                 continue;
             }
             if (!context.actions().canReach(pos)) {
-                skipped++;
-                index++;
-                continue;
+                lastAttempt = null;
+                failures = 0;
+                WalkStatus walk = context.actions().walkTo(pos);
+                if (walk == WalkStatus.MOVING) {
+                    return TaskStatus.RUNNING;
+                }
+                if (walk != WalkStatus.ARRIVED) {
+                    skipped++;
+                    index++;
+                    continue;
+                }
             }
 
             Vec3 center = Vec3.atCenterOf(pos);
