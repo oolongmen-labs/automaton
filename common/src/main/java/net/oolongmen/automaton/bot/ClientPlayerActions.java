@@ -20,6 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.oolongmen.automaton.config.AutomatonConfig;
 import net.oolongmen.automaton.util.MathUtil;
 
+import java.util.function.Predicate;
+
 /**
  * 真实客户端动作实现：直接走原版交互链路（MultiPlayerGameMode + 视线），
  * 不伪造数据包，服务端看到的和玩家手动操作是同一条路径。
@@ -128,7 +130,10 @@ public final class ClientPlayerActions implements PlayerActions {
         if (!config.autoTool || creative()) {
             return doBreak(gameMode, player, pos);
         }
-        selectBestTool(pos);
+        if (!selectBestTool(pos)) {
+            // 没有可用工具时不空手硬挖，交给任务层去补工具/暂停
+            return false;
+        }
         return doBreak(gameMode, player, pos);
     }
 
@@ -307,7 +312,36 @@ public final class ClientPlayerActions implements PlayerActions {
 
     @Override
     public RestockStatus restock(Block block, int needed) {
-        return restock.tick(block, needed);
+        ItemStack wanted = new ItemStack(block);
+        return restock.tick(stack -> !stack.isEmpty() && ItemStack.isSameItem(stack, wanted),
+                block.getName().getString(), needed);
+    }
+
+    @Override
+    public boolean hasUsableTool(BlockPos pos) {
+        LocalPlayer player = client.player;
+        if (player == null || client.level == null) {
+            return false;
+        }
+        BlockState state = client.level.getBlockState(pos);
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (isUsableTool(inventory.getItem(slot), state)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public RestockStatus restockTool(BlockPos pos) {
+        if (client.level == null) {
+            return RestockStatus.UNAVAILABLE;
+        }
+        BlockState state = client.level.getBlockState(pos);
+        // 箱子里挑“第一个耐久超过 1/4 且适合该方块”的工具
+        return restock.tick(stack -> isUsableTool(stack, state) && hasDurability(stack, true),
+                "适合该方块的耐久工具", 1);
     }
 
     @Override
@@ -338,17 +372,19 @@ public final class ClientPlayerActions implements PlayerActions {
         }
     }
 
-    private void selectBestTool(BlockPos pos) {
+    /** 从整个背包（0-35）挑对当前方块挖掘速度最高、且耐久不低于 1/4 的工具。 */
+    private boolean selectBestTool(BlockPos pos) {
         LocalPlayer player = client.player;
         if (player == null || client.level == null) {
-            return;
+            return false;
         }
         BlockState state = client.level.getBlockState(pos);
+        Inventory inventory = player.getInventory();
         int bestSlot = -1;
         float bestSpeed = 1.0F;
-        for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.isEmpty()) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!isUsableTool(stack, state)) {
                 continue;
             }
             float speed = stack.getDestroySpeed(state);
@@ -357,9 +393,43 @@ public final class ClientPlayerActions implements PlayerActions {
                 bestSlot = slot;
             }
         }
-        if (bestSlot >= 0 && player.getInventory().getSelectedSlot() != bestSlot) {
-            player.getInventory().setSelectedSlot(bestSlot);
+        if (bestSlot < 0) {
+            return false;
         }
+        if (bestSlot < 9) {
+            if (inventory.getSelectedSlot() != bestSlot) {
+                inventory.setSelectedSlot(bestSlot);
+            }
+            return true;
+        }
+        return swapToHotbar(player, bestSlot);
+    }
+
+    /** 能有效挖这个方块、且剩余耐久不低于 1/4 的工具。 */
+    private boolean isUsableTool(ItemStack stack, BlockState state) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getDestroySpeed(state) <= 1.0F) {
+            return false;
+        }
+        return hasDurability(stack, false);
+    }
+
+    /**
+     * @param strict true 表示必须“严格大于 1/4”（从箱子补货时用），
+     *               false 表示“不低于 1/4”（背包里选工具时用）
+     */
+    private boolean hasDurability(ItemStack stack, boolean strict) {
+        if (!stack.isDamageableItem()) {
+            return true;
+        }
+        int max = stack.getMaxDamage();
+        if (max <= 0) {
+            return true;
+        }
+        int remaining = max - stack.getDamageValue();
+        return strict ? remaining * 4 > max : remaining * 4 >= max;
     }
 
     /** 玩家眼睛在目标方块的哪一侧，用于给挖掘一个合理的受力面。 */

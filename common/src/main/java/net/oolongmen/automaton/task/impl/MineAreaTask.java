@@ -3,6 +3,7 @@ package net.oolongmen.automaton.task.impl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.oolongmen.automaton.bot.RestockStatus;
 import net.oolongmen.automaton.bot.WalkStatus;
 import net.oolongmen.automaton.selection.BlockSelection;
 import net.oolongmen.automaton.task.Task;
@@ -85,6 +86,18 @@ public final class MineAreaTask implements Task {
                     skipped++;
                     index++;
                     continue;
+                }
+            }
+
+            if (context.config().autoTool && !context.actions().creative()
+                    && !context.actions().hasUsableTool(pos)) {
+                RestockStatus restock = context.actions().restockTool(pos);
+                if (restock == RestockStatus.BUSY) {
+                    return TaskStatus.RUNNING;
+                }
+                if (restock != RestockStatus.READY) {
+                    context.actions().message("没有可用工具，且箱子无法补充，已暂停；补充工具后按 G 继续");
+                    return TaskStatus.PAUSED;
                 }
             }
 

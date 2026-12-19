@@ -148,6 +148,10 @@ public final class AutomationEngine {
             }
             return;
         }
+        if (status == TaskStatus.PAUSED) {
+            pause();
+            return;
+        }
         if (status == TaskStatus.FAILED) {
             task.onStop(context, false);
             stop("任务失败: " + task.name());

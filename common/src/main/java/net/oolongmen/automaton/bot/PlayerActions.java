@@ -60,6 +60,12 @@ public interface PlayerActions {
     /** 材料不足时按配置顺序去箱子补料。 */
     RestockStatus restock(Block block, int needed);
 
+    /** 背包里是否有适合挖这个方块、且剩余耐久不低于 1/4 的工具。 */
+    boolean hasUsableTool(BlockPos pos);
+
+    /** 从箱子补一个适合该方块、耐久超过 1/4 的工具。 */
+    RestockStatus restockTool(BlockPos pos);
+
     /** 停止一切移动与补料。 */
     void halt();
 

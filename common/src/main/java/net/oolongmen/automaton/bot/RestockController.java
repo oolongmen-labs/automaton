@@ -18,11 +18,12 @@ import net.minecraft.world.phys.Vec3;
 import net.oolongmen.automaton.config.AutomatonConfig;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
- * 材料不足时按配置顺序前往箱子/木桶取货。
+ * 材料/工具不足时按配置顺序前往箱子/木桶取货。
  * <p>
- * 流程：走到箱子旁 → 右键打开（原版界面，会短暂显示）→ shift-click 把目标材料移进背包 →
+ * 流程：走到箱子旁 → 右键打开（原版界面，会短暂显示）→ shift-click 把目标物品移进背包 →
  * 发送原版关闭容器包 → 继续任务。打开界面期间引擎不会因为“鼠标未锁定”而暂停。
  */
 public final class RestockController {
@@ -41,7 +42,8 @@ public final class RestockController {
     private final PlayerActions actions;
 
     private Phase phase = Phase.IDLE;
-    private Block block;
+    private Predicate<ItemStack> wanted;
+    private String label = "";
     private int targetCount = 1;
     private int chestIndex;
     private int timer;
@@ -64,7 +66,7 @@ public final class RestockController {
         forceClose();
         walker.stop();
         phase = Phase.IDLE;
-        block = null;
+        wanted = null;
         timer = 0;
     }
 
@@ -76,7 +78,12 @@ public final class RestockController {
         }
     }
 
-    public RestockStatus tick(Block wanted, int needed) {
+    /**
+     * @param wanted 要取的物品条件（方块按物品匹配，工具按“适合当前方块且耐久合格”匹配）
+     * @param label  聊天栏里显示的名字
+     * @param needed 需要凑到的数量
+     */
+    public RestockStatus tick(Predicate<ItemStack> wanted, String label, int needed) {
         LocalPlayer player = client.player;
         ClientLevel level = client.level;
         MultiPlayerGameMode gameMode = client.gameMode;
@@ -86,8 +93,7 @@ public final class RestockController {
         if (player.isCreative()) {
             return RestockStatus.READY;
         }
-        ItemStack wantedStack = new ItemStack(wanted);
-        if (count(player, wantedStack) > 0) {
+        if (count(player) > 0) {
             reset();
             return RestockStatus.READY;
         }
@@ -99,7 +105,8 @@ public final class RestockController {
             return RestockStatus.UNAVAILABLE;
         }
         if (phase == Phase.IDLE) {
-            block = wanted;
+            this.wanted = wanted;
+            this.label = label;
             targetCount = Math.max(1, needed);
             chestIndex = 0;
             timer = 0;
@@ -110,11 +117,12 @@ public final class RestockController {
             forceClose();
             phase = Phase.WALKING;
         }
+        Predicate<ItemStack> filter = this.wanted;
 
         switch (phase) {
             case WALKING -> {
                 if (chestIndex >= chests.size()) {
-                    return fail("所有箱子都不可用或没有 " + name(wanted));
+                    return fail("所有箱子都不可用或没有 " + label);
                 }
                 BlockPos chest = chests.get(chestIndex);
                 if (!isChest(level, chest)) {
@@ -162,7 +170,7 @@ public final class RestockController {
                 if (player.containerMenu instanceof ChestMenu menu && menu.slots.size() >= 27) {
                     phase = Phase.TAKING;
                     timer = 0;
-                    lastCount = count(player, wantedStack);
+                    lastCount = count(player);
                     stalled = 0;
                     return RestockStatus.BUSY;
                 }
@@ -190,7 +198,7 @@ public final class RestockController {
                 if (timer % 3 != 0) {
                     return RestockStatus.BUSY;
                 }
-                int current = count(player, wantedStack);
+                int current = count(player);
                 if (current >= targetCount) {
                     phase = Phase.CLOSING;
                     closeSent = false;
@@ -199,22 +207,22 @@ public final class RestockController {
                 int chestSlots = Math.max(0, menu.slots.size() - 36);
                 for (int slot = 0; slot < chestSlots; slot++) {
                     ItemStack stack = menu.slots.get(slot).getItem();
-                    if (!stack.isEmpty() && ItemStack.isSameItem(stack, wantedStack)) {
+                    if (!stack.isEmpty() && filter.test(stack)) {
                         gameMode.handleContainerInput(menu.containerId, slot, 0, ContainerInput.QUICK_MOVE, player);
-                        if (count(player, wantedStack) == lastCount) {
+                        if (count(player) == lastCount) {
                             if (++stalled > 12) {
                                 phase = Phase.CLOSING;
                                 closeSent = false;
-                                say("背包已满，无法继续取 " + name(wanted));
+                                say("背包已满，无法继续取 " + label);
                             }
                         } else {
-                            lastCount = count(player, wantedStack);
+                            lastCount = count(player);
                             stalled = 0;
                         }
                         return RestockStatus.BUSY;
                     }
                 }
-                // 箱子里已经没有这种材料了
+                // 箱子里已经没有符合条件的物品了
                 phase = Phase.CLOSING;
                 closeSent = false;
                 return RestockStatus.BUSY;
@@ -226,13 +234,12 @@ public final class RestockController {
                     timer = 0;
                 }
                 if (!(player.containerMenu instanceof ChestMenu) || timer++ > 40) {
-                    int current = count(player, wantedStack);
-                    if (current > 0) {
+                    if (count(player) > 0) {
                         reset();
                         return RestockStatus.READY;
                     }
                     say("箱子 " + format(chests.get(Math.min(chestIndex, chests.size() - 1)))
-                            + " 里没有 " + name(wanted));
+                            + " 里没有 " + label);
                     chestIndex++;
                     phase = Phase.WALKING;
                     timer = 0;
@@ -253,18 +260,23 @@ public final class RestockController {
 
     private void reset() {
         phase = Phase.IDLE;
-        block = null;
+        wanted = null;
+        label = "";
         timer = 0;
         stalled = 0;
         closeSent = false;
         walker.stop();
     }
 
-    private int count(LocalPlayer player, ItemStack wanted) {
+    private int count(LocalPlayer player) {
         int total = 0;
+        Predicate<ItemStack> filter = wanted;
+        if (filter == null) {
+            return 0;
+        }
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            if (!stack.isEmpty() && ItemStack.isSameItem(stack, wanted)) {
+            if (!stack.isEmpty() && filter.test(stack)) {
                 total += stack.getCount();
             }
         }
@@ -290,10 +302,6 @@ public final class RestockController {
             return dy > 0 ? Direction.UP : Direction.DOWN;
         }
         return dz > 0 ? Direction.SOUTH : Direction.NORTH;
-    }
-
-    private String name(Block block) {
-        return block.getName().getString();
     }
 
     private String format(BlockPos pos) {

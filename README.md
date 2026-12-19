@@ -14,7 +14,7 @@
 | Mod ID | `automaton` |
 | 包名 | `net.oolongmen.automaton` |
 | 类型 | 纯客户端（`environment: client`） |
-| 当前版本 | 0.2.0 |
+| 当前版本 | 0.1.0 |
 | 许可 | MIT |
 | 依赖 | Fabric Loader ≥ 0.20.1、Fabric API、Java 25 |
 | 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 |
@@ -23,15 +23,15 @@
 
 | 目录 | Gradle 项目 | Minecraft | Fabric API | 产物 |
 | --- | --- | --- | --- | --- |
-| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.2.0+26.1.2.jar` |
-| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.2.0+26.2.jar` |
-| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.2.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.2.0+26.4.jar` |
+| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
+| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
+| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
+| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
 
 四个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
 `src/main/java/.../compat/` 里（例如 26.3 起 `InputConstants.Type.KEYSYM` 改名为 `KEYBOARD`）。
 
-## 已实现（0.2.0）
+## 已实现（0.1.0）
 
 - **选区**：`pos1` / `pos2` 两个角点，自动排序、体积上限保护。
 - **挖掘选区**：由近到远逐个开挖，可按方块过滤，自动换最合适的工具，平滑转视角。
@@ -40,6 +40,8 @@
 - **任务队列**：多条指令排队执行，支持暂停/继续/停止。
 - **安全阀**：打开界面、玩家受伤、离开世界自动暂停或停止；单方块连续失败自动放弃。
 - **全背包取料**：放置方块时会从快捷栏和主背包（0-35 槽）一起找，自动换到快捷栏空位。
+- **智能选工具**：从整个背包挑对该方块挖掘速度最高、且耐久不低于 1/4 的工具；耐久低于 1/4
+  自动换下一把；都不可用时去登记过的箱子补一把耐久超过 1/4 的合适工具，仍没有则暂停任务等待处理。
 - **近距离寻路**：目标够不着时自动沿可行走表面走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、
   闭合的活板门等；排除大型垂滴叶和会持续掉血的方块），最多 128 格 / 8192 节点。
 - **箱子补料**：可登记多个箱子或木桶，材料不足时按登记顺序依次走过去开箱取料，取完自动关界面。
@@ -174,7 +176,7 @@ left/right-click interactions a player would, just more patiently.
 | Mod ID | `automaton` |
 | Package | `net.oolongmen.automaton` |
 | Side | Client only (`environment: client`) |
-| Version | 0.2.0 |
+| Version | 0.1.0 |
 | License | MIT |
 | Requires | Fabric Loader ≥ 0.20.1, Fabric API, Java 25 |
 | Targets | 26.1.x / 26.2 / 26.3 / 26.4 |
@@ -183,16 +185,16 @@ left/right-click interactions a player would, just more patiently.
 
 | Folder | Gradle project | Minecraft | Fabric API | Artifact |
 | --- | --- | --- | --- | --- |
-| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.2.0+26.1.2.jar` |
-| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.2.0+26.2.jar` |
-| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.2.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.2.0+26.4.jar` |
+| `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
+| `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
+| `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
+| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
 
 All four subprojects compile the same sources from `common/`. The few genuine API differences live in
 each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEYSYM` became
 `KEYBOARD` in 26.3).
 
-## Features (0.2.0)
+## Features (0.1.0)
 
 - **Selection** with `pos1` / `pos2`, automatic min/max ordering and a volume cap.
 - **Mine area**: nearest-first, optional block filter, auto tool switching, smooth aiming.
@@ -201,6 +203,9 @@ each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEY
 - **Task queue** with pause / resume / stop.
 - **Safety valves**: pause when a screen opens, stop on damage or world exit, give up after repeated failures.
 - **Whole-inventory sourcing**: block placement searches all 36 slots and swaps the stack into an empty hotbar slot.
+- **Smart tool choice**: picks the fastest tool for the block from all 36 slots, ignoring tools below
+  25% durability; switches to the next one automatically, restocks a suitable tool above 25% from
+  registered chests, and pauses the task when none is available.
 - **Short-range pathfinding**: walks to out-of-reach targets over full blocks, stairs, slabs, fences,
   closed fence gates, closed trapdoors and other walkable surfaces (big dripleaf and damaging blocks are
   excluded), up to 128 blocks / 8192 nodes.
@@ -220,9 +225,6 @@ Keys: `G` toggles pause/resume, `H` stops and clears the queue.
 /automaton mine [block]
 /automaton fill <block>
 /automaton build <wall|floor|pillar> <north|south|east|west|up|down> <length> <height> <block>
-/automaton chest add [<x> <y> <z>]
-/automaton chest list
-/automaton chest clear
 /automaton chest add [<x> <y> <z>]
 /automaton chest list
 /automaton chest clear
@@ -286,12 +288,9 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   新增 `.github/workflows/auto-assign.yml`（新 issue/PR 自动指派维护者），删除旧的
   `.github/auto_assign.yml`；`CODEOWNERS` 改为组织统一维护名单。
 
-- **0.2.0**：放置材料改为从整个背包（0-35 槽）获取并自动换到快捷栏；新增 A* 寻路，
-  够不着目标时自动走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、闭合的活板门等，
-  排除大型垂滴叶与伤害方块，上限 128 格 / 8192 节点）；新增箱子/木桶补料，
-  支持准星、绝对坐标与 `~` 相对坐标登记，材料不足时按顺序前往并自动开箱取料。
-
-- **0.1.1**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
-
-- **0.1.0**：建立四版本 Gradle 子母项目；完成任务引擎、选区、挖掘、填充、定向重复搭建、
-  客户端指令、按键与配置；通过 26.1.2 / 26.2 / 26.3 / 26.4 四套依赖的本地编译。
+- **0.1.0（未发布，正式发版前版本号保持不变）**：四版本 Gradle 子母项目；任务引擎、选区、
+  挖掘、填充、定向重复搭建、客户端指令、按键与配置；挖掘按破坏进度判定失败；
+  放置材料从 0-35 槽获取并自动换到快捷栏；A* 寻路走到够不着的目标（完整方块/楼梯/台阶/
+  栅栏/闭合栅栏门/闭合活板门等，排除大型垂滴叶与伤害方块，128 格 / 8192 节点）；
+  箱子/木桶补料（准星、绝对坐标、`~` 相对坐标）；全背包选最佳工具、耐久低于 1/4 停用、
+  箱子补工具、补不到暂停等待处理。
