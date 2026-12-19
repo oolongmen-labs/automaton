@@ -133,19 +133,27 @@
 └── docs/                             # 设计、指令、状态文档
 ```
 
-## 设计文档
+## 文档索引
 
-实现思路、每个环节为什么这样做、以及后续路线图见 [docs/DESIGN.md](docs/DESIGN.md)。
+| 文档 | 内容 | 什么时候看 |
+| --- | --- | --- |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | 分层架构、每个环节为什么这样做、已知限制、路线图 | 想改实现、判断某个方案可行不可行 |
+| [`docs/COMMANDS.md`](docs/COMMANDS.md) | 全部指令与参数、按键、配置项字段 | 用指令、排查“参数写错了” |
+| [`docs/STATUS.md`](docs/STATUS.md) | 按链路拆的状态表（✅/🟡/🟠/⛔）、P0–P2 实机测试清单、实测记录 | **发版前**看还有哪些待实机；测完往里填记录 |
+| [`docs/VERSIONING.md`](docs/VERSIONING.md) | 版本号规则、递增口径、兼容边界、发版检查清单 | 改号、打 tag、发 Release 之前 |
+| [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) | 变更记录的历史归档（按年份分段） | 查“这个功能什么时候加的” |
 
-## 变更记录
+**推荐阅读顺序**：`README` → `COMMANDS` → `DESIGN`（改代码前） → `STATUS`（发版/联调前） → `VERSIONING`（发版时）。
 
-- **0.1.0**：建立四版本 Gradle 子母项目；完成任务引擎、选区、挖掘、填充、定向重复搭建、
-  客户端指令、按键与配置；通过 26.1.2 / 26.2 / 26.3 / 26.4 四套依赖的本地编译。
-- **0.1.1**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
-- **0.2.0**：放置材料改为从整个背包（0-35 槽）获取并自动换到快捷栏；新增 A* 寻路，
-  够不着目标时自动走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、闭合的活板门等，
-  排除大型垂滴叶与伤害方块，上限 128 格 / 8192 节点）；新增箱子/木桶补料，
-  支持准星、绝对坐标与 `~` 相对坐标登记，材料不足时按顺序前往并自动开箱取料。
+**维护约定**：
+
+- 根目录只放这一份 `README.md` 做索引，不新开“临时说明.md”。
+- 一个主题一个文档；跨版本的契约与规则放 `docs/`，安装与使用说明放 README。
+- 文档内容变更与代码同一次提交；README 的「变更记录」补一句。
+- 新增文档必须同时补本表，写明用途和“什么时候看”。
+- **更新日志（变更记录）固定放在文档末尾**，不插在正文中间；新条目加在最上面，只保留最近 20 条，
+  多出的整段移到 [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md)（按年份分段）。
+- 版本号只有 `gradle.properties` 一处来源，规则见 [`docs/VERSIONING.md`](docs/VERSIONING.md)。
 
 ---
 
@@ -247,17 +255,43 @@ Artifacts land in each version's `build/libs/`. Run a development client with:
 ./gradlew :v26_1:runClient
 ```
 
-See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and roadmap.
+## Documentation
 
-## Changelog
+| Document | Contents |
+| --- | --- |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Layered architecture, rationale per stage, limitations, roadmap |
+| [`docs/COMMANDS.md`](docs/COMMANDS.md) | Every command and argument, keybinds, config fields |
+| [`docs/STATUS.md`](docs/STATUS.md) | Per-chain status (✅/🟡/🟠/⛔), P0–P2 in-game test checklist, test log |
+| [`docs/VERSIONING.md`](docs/VERSIONING.md) | Versioning rules, increment policy, compatibility boundary, release checklist |
+| [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) | Archived changelog entries by year |
 
-- **0.1.0**: four-version Gradle multi-project; task engine, selection, mining, filling,
-  directional repeat building, client commands, keybinds and config; verified against
-  26.1.2 / 26.2 / 26.3 / 26.4 dependency sets.
-- **0.1.1**: mining failure detection follows destroy progress; fluids and indestructible blocks are
-  skipped, so slow blocks such as obsidian are not aborted.
-- **0.2.0**: block placement now sources materials from all 36 inventory slots and swaps them into the
-  hotbar; added A* pathfinding to out-of-reach targets over walkable surfaces (full blocks, stairs,
-  slabs, fences, closed fence gates, closed trapdoors; big dripleaf and damaging blocks excluded,
-  capped at 128 blocks / 8192 nodes); added chest/barrel restocking registered by crosshair, absolute
-  or `~` relative coordinates, visited in order when materials run out.
+Conventions: this `README.md` is the only index; one topic per document; docs change in the same
+commit as the code; new documents get a row in the table above. The changelog lives at the very end
+of this file, newest first, keeps the last 20 entries, and is written in Chinese only.
+
+---
+
+# 变更记录
+
+> 固定放文档末尾，新条目在最上，只保留最近 20 条；更早的见 [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md)。本文件英文部分不含变更记录。
+
+- **文档与版本管理机制**（2026-12-19，不改号）：把组织内统一的仓库机制迁移到本仓库。新增
+  [`docs/VERSIONING.md`](docs/VERSIONING.md)（四版本共用 `gradle.properties` 的 `mod_version`，
+  产物自动追加 `+<MC>`，开发线不写 `-SNAPSHOT`，附递增口径、兼容边界与发版检查清单）；
+  [`docs/STATUS.md`](docs/STATUS.md) 改为「链路状态与实机测试清单」格式（状态口径
+  ✅/🟡/🟠/⛔、逐链路表格、P0–P2 实机清单、实测记录）；新增
+  [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md)（变更记录超 20 条后归档）。
+  README 增加文档索引与维护约定，变更记录移到文档末尾。CI 对齐组织规范：Gradle wrapper 校验、
+  `setup-java`/`checkout`/`upload-artifact` 升到当前版本、显式 `permissions: contents: read`；
+  新增 `.github/workflows/auto-assign.yml`（新 issue/PR 自动指派维护者），删除旧的
+  `.github/auto_assign.yml`；`CODEOWNERS` 改为组织统一维护名单。
+
+- **0.2.0**：放置材料改为从整个背包（0-35 槽）获取并自动换到快捷栏；新增 A* 寻路，
+  够不着目标时自动走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、闭合的活板门等，
+  排除大型垂滴叶与伤害方块，上限 128 格 / 8192 节点）；新增箱子/木桶补料，
+  支持准星、绝对坐标与 `~` 相对坐标登记，材料不足时按顺序前往并自动开箱取料。
+
+- **0.1.1**：挖掘改为按破坏进度判定失败，跳过流体与不可破坏方块，黑曜石不再被误判。
+
+- **0.1.0**：建立四版本 Gradle 子母项目；完成任务引擎、选区、挖掘、填充、定向重复搭建、
+  客户端指令、按键与配置；通过 26.1.2 / 26.2 / 26.3 / 26.4 四套依赖的本地编译。
