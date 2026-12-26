@@ -17,7 +17,7 @@
 | 当前版本 | 0.1.0 |
 | 许可 | MIT |
 | 依赖 | Fabric Loader ≥ 0.20.1、Fabric API、Java 25 |
-| 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 |
+| 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1 |
 
 ## 版本与产物
 
@@ -27,8 +27,9 @@
 | `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
 | `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
 | `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
+| `26.4.1/` | `:v26_4_1` | 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
 
-四个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
+五个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
 `src/main/java/.../compat/` 里（例如 26.3 起 `InputConstants.Type.KEYSYM` 改名为 `KEYBOARD`）。
 
 ## 已实现（0.1.0）
@@ -109,7 +110,7 @@
 需要 JDK 25。
 
 ```bash
-./gradlew build          # 四个版本全部构建
+./gradlew build          # 全部版本构建
 ./gradlew :v26_3:build   # 只构建 26.3
 ```
 
@@ -123,7 +124,7 @@
 
 ```text
 .
-├── common/                     # 四个版本共享的源码与资源
+├── common/                     # 五个版本共享的源码与资源
 │   └── src/main/java/net/oolongmen/automaton/
 │       ├── AutomatonClient.java      # 入口：按键、指令、tick
 │       ├── bot/                      # 调度器 + 玩家动作适配层
@@ -132,11 +133,11 @@
 │       ├── selection/                # 立方体选区
 │       ├── task/                     # 任务接口、队列与具体任务
 │       └── util/
-├── 26.1.x/ 26.2/ 26.3/ 26.4/   # 每个版本一个 Loom 子项目
+├── 26.1.x/ 26.2/ 26.3/ 26.4/ 26.4.1/   # 每个版本一个 Loom 子项目
 │   ├── build.gradle
 │   ├── gradle.properties             # 该版本的 MC / Loader / Fabric API 版本
 │   └── src/main/                     # fabric.mod.json + 版本专属 compat
-├── gradle/version-project.gradle     # 四个子项目共享的构建逻辑
+├── gradle/version-project.gradle     # 所有子项目共享的构建逻辑
 └── docs/                             # 设计、指令、状态文档
 ```
 
@@ -149,6 +150,7 @@
 | [`docs/STATUS.md`](docs/STATUS.md) | 按链路拆的状态表（✅/🟡/🟠/⛔）、P0–P2 实机测试清单、实测记录 | **发版前**看还有哪些待实机；测完往里填记录 |
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | 版本号规则、递增口径、兼容边界、发版检查清单 | 改号、打 tag、发 Release 之前 |
 | [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) | 变更记录的历史归档（按年份分段） | 查“这个功能什么时候加的” |
+| [`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md) | 许可、第三方依赖与 Baritone 关系说明、审计方法 | 发版前确认没有引入 copyleft 代码 |
 
 **推荐阅读顺序**：`README` → `COMMANDS` → `DESIGN`（改代码前） → `STATUS`（发版/联调前） → `VERSIONING`（发版时）。
 
@@ -184,7 +186,7 @@ left/right-click interactions a player would, just more patiently.
 | Version | 0.1.0 |
 | License | MIT |
 | Requires | Fabric Loader ≥ 0.20.1, Fabric API, Java 25 |
-| Targets | 26.1.x / 26.2 / 26.3 / 26.4 |
+| Targets | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1 |
 
 ## Version matrix
 
@@ -194,8 +196,9 @@ left/right-click interactions a player would, just more patiently.
 | `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
 | `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
 | `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
+| `26.4.1/` | `:v26_4_1` | 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
 
-All four subprojects compile the same sources from `common/`. The few genuine API differences live in
+All five subprojects compile the same sources from `common/`. The few genuine API differences live in
 each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEYSYM` became
 `KEYBOARD` in 26.3).
 
@@ -258,7 +261,7 @@ Example — build a 16×3 stone brick wall to the north:
 JDK 25 is required.
 
 ```bash
-./gradlew build          # all four versions
+./gradlew build          # all versions
 ./gradlew :v26_3:build   # only 26.3
 ```
 
@@ -277,6 +280,7 @@ Artifacts land in each version's `build/libs/`. Run a development client with:
 | [`docs/STATUS.md`](docs/STATUS.md) | Per-chain status (✅/🟡/🟠/⛔), P0–P2 in-game test checklist, test log |
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | Versioning rules, increment policy, compatibility boundary, release checklist |
 | [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) | Archived changelog entries by year |
+| [`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md) | License, third-party dependencies, Baritone relationship, audit steps |
 
 Conventions: this `README.md` is the only index; one topic per document; docs change in the same
 commit as the code; new documents get a row in the table above. The changelog lives at the very end
@@ -289,7 +293,7 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
 > 固定放文档末尾，新条目在最上，只保留最近 20 条；更早的见 [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md)。本文件英文部分不含变更记录。
 
 - **文档与版本管理机制**（2026-12-19，不改号）：把组织内统一的仓库机制迁移到本仓库。新增
-  [`docs/VERSIONING.md`](docs/VERSIONING.md)（四版本共用 `gradle.properties` 的 `mod_version`，
+  [`docs/VERSIONING.md`](docs/VERSIONING.md)（所有版本共用 `gradle.properties` 的 `mod_version`，
   产物自动追加 `+<MC>`，开发线不写 `-SNAPSHOT`，附递增口径、兼容边界与发版检查清单）；
   [`docs/STATUS.md`](docs/STATUS.md) 改为「链路状态与实机测试清单」格式（状态口径
   ✅/🟡/🟠/⛔、逐链路表格、P0–P2 实机清单、实测记录）；新增
@@ -299,11 +303,11 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   新增 `.github/workflows/auto-assign.yml`（新 issue/PR 自动指派维护者），删除旧的
   `.github/auto_assign.yml`；`CODEOWNERS` 改为组织统一维护名单。
 
-- **0.1.0（未发布，正式发版前版本号保持不变）**：四版本 Gradle 子母项目；任务引擎、选区、
+- **0.1.0（未发布，正式发版前版本号保持不变）**：五版本 Gradle 子母项目；任务引擎、选区、
   挖掘、填充、定向重复搭建、客户端指令、按键与配置；挖掘按破坏进度判定失败；
   放置材料从 0-35 槽获取并自动换到快捷栏；A* 寻路走到够不着的目标（完整方块/楼梯/台阶/
   栅栏/闭合栅栏门/闭合活板门等，排除大型垂滴叶与伤害方块，128 格 / 8192 节点）；
   箱子/木桶补料（准星、绝对坐标、`~` 相对坐标）；全背包选最佳工具、耐久低于 1/4 停用、
   箱子补工具；徒手可挖的方块在无工具时回退空手，需工具的方块才暂停；不可破坏方块跳过并提示；
   寻路升级为 Baritone 风格：8 向 A*、游泳、攀爬、小规模挖穿/搭桥、每 tick 6ms 分帧搜索、
-  任务选区/搭建范围保护、补料路径不改地形；走不到时任务暂停并提示。
+  任务选区/搭建范围保护、补料路径不改地形；走不到时任务暂停并提示；新增 26.4.1 子项目。

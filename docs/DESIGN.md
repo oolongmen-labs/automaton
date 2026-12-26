@@ -33,7 +33,7 @@ ClientPlayerActions（唯一接触 Minecraft 类的地方）
 
 1. 任务层是纯逻辑，换成“假人”实现、做单元测试都不用改；
 2. 新增任务只要实现 `Task`，不需要知道 Minecraft 的任何类；
-3. 版本差异集中在 `PlayerActions` 实现和 `compat/`，其余代码四版本共用。
+3. 版本差异集中在 `PlayerActions` 实现和 `compat/`，其余代码所有版本共用。
 
 `Task` 的协议非常窄：
 
@@ -196,7 +196,7 @@ pitch = -degrees(atan2(dy, sqrt(dx² + dz²)))
 
 为什么不用原版 `PathNavigation`：那是给 `Mob` 用的，客户端玩家没有实体 AI 控制器；
 为什么不直接用 Baritone：它的移动与放置走自己的协议栈，且没有 26.4 适配；本模组只走
-`MultiPlayerGameMode` 与原版按键，26.1–26.4 共用一套源码。
+`MultiPlayerGameMode` 与原版按键，26.1–26.4.1 共用一套源码。
 
 ## 10. 箱子补料
 
@@ -263,7 +263,7 @@ pitch = -degrees(atan2(dy, sqrt(dx² + dz²)))
 
 ## 14. 验证方式
 
-当前 CI 与本地验证都只做 **编译 + 打包**（四个版本各一次），因为无头环境跑不了客户端。
+当前 CI 与本地验证都只做 **编译 + 打包**（五个版本各一次），因为无头环境跑不了客户端。
 真机验证建议按下面顺序：
 
 1. 创造模式单人存档：`build floor north 8 1 stone`，确认放置位置与朝向；

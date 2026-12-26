@@ -1,6 +1,6 @@
 # 触发：推送到 main + 手动。维护者不使用 PR，pull_request 触发留在历史里但已移除。
 #
-# 四个版本共享 common/ 源码，一次 build 产出四个 jar；产物名 automaton-<版本>+<MC>.jar。
+# 五个版本共享 common/ 源码，一次 build 产出五个 jar；产物名 automaton-<版本>+<MC>.jar。
 # 无头环境只能验证编译与打包，客户端运行行为见 docs/STATUS.md 的实机清单。
 
 name: build

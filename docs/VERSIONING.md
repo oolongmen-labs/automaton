@@ -1,9 +1,9 @@
 # 版本号规则
 
-适用于本仓库：**四个版本子项目共用同一个版本号**（`gradle.properties` 的 `mod_version`，
+适用于本仓库：**所有版本子项目共用同一个版本号**（`gradle.properties` 的 `mod_version`，
 由 `gradle/version-project.gradle` 统一下发）。当前 `0.1.0`（未发布；**正式发布前保持不变**）。
 
-本仓库只发**纯客户端**模组，四个子项目是同一套源码（`common/`）针对不同 Minecraft 版本的
+本仓库只发**纯客户端**模组，五个子项目是同一套源码（`common/`）针对不同 Minecraft 版本的
 打包结果，因此不存在“26.3 用 0.1.0、26.4 用 0.0.9”这种组合。
 
 > 口径说明：本模组与组织内其他仓库（彩虹市、钢云纪元等）**不做版本联动**，各自的版本号
@@ -22,7 +22,7 @@ MAJOR.MINOR.PATCH          0.1.0
   `automaton-0.1.0+26.3.jar`。
 - `fabric.mod.json` 的 `version` 写的是 `${version}`，由 `processResources` 展开，
   **不要在资源文件里写死数字**。
-- 四个子项目 `fabric.mod.json` 的 `depends.minecraft` 用各自的 `minecraft_range`
+- 各子项目 `fabric.mod.json` 的 `depends.minecraft` 用各自的 `minecraft_range`
   展开，改 MC 支持范围时只改该目录的 `gradle.properties`。
 
 ## 2. 开发线规则（最重要的一条）
@@ -62,11 +62,11 @@ MAJOR.MINOR.PATCH          0.1.0
 ## 5. 发版检查清单
 
 1. `gradle.properties` 的 `mod_version`（唯一改号的地方）
-2. 四个版本目录的 `minecraft_version` / `minecraft_range` / `fabric_api_version` 是否需要跟进
+2. 各版本目录的 `minecraft_version` / `minecraft_range` / `fabric_api_version` 是否需要跟进
 3. `README.md` 的「变更记录」补一条（中文，放文档末尾，见维护约定）
 4. `docs/STATUS.md` 的链路状态、构建状态表同步
-5. `./gradlew build` 四版本全通过；产物名形如 `automaton-<版本>+<MC>.jar`
-6. 打 tag `v<版本>`；Release 正文写清支持的 MC 版本窗口与四个 jar 的对应关系
+5. `./gradlew build` 全版本通过；产物名形如 `automaton-<版本>+<MC>.jar`
+6. 打 tag `v<版本>`；Release 正文写清支持的 MC 版本窗口与五个 jar 的对应关系
 7. 编译产物 `build/libs/*.jar` 随源码一起提交入库（便于玩家直接取包调试）
 
 ## 6. 构建产物盘点
@@ -77,8 +77,9 @@ MAJOR.MINOR.PATCH          0.1.0
 | `:v26_2` | `26.2/build/libs/automaton-<版本>+26.2.jar` | 26.2 |
 | `:v26_3` | `26.3/build/libs/automaton-<版本>+26.3.jar` | 26.3 |
 | `:v26_4` | `26.4/build/libs/automaton-<版本>+26.4.jar` | 26.4 |
+| `:v26_4_1` | `26.4.1/build/libs/automaton-<版本>+26.4.1.jar` | 26.4.1 |
 
-四个 jar 互不通用：Loom 产出的 jar 里打包的是对应版本的 Fabric API 模块与版本适配层
+五个 jar 互不通用：Loom 产出的 jar 里打包的是对应版本的 Fabric API 模块与版本适配层
 （各目录的 `compat/`）。
 
 ## 7. 历史
