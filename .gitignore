@@ -1,5 +1,11 @@
 .gradle/
-build/
+# 只忽略编译中间件，最终 jar 随仓库提交（对齐组织内其他仓库）
+**/build/**
+!**/build/libs/
+**/build/libs/*
+!**/build/libs/*.jar
+**/build/libs/*-sources.jar
+**/build/libs/*-javadoc.jar
 run/
 out/
 .idea/
