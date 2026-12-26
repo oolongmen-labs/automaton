@@ -56,6 +56,9 @@ public final class MineAreaTask implements Task {
         if (selection.volume() > limit) {
             context.actions().message("选区超过上限，只处理前 " + limit + " 格");
         }
+        if (selection.isComplete()) {
+            context.actions().setPathProtection(selection.min(), selection.max());
+        }
         context.actions().message("待挖掘方块: " + targets.size());
     }
 
@@ -90,9 +93,8 @@ public final class MineAreaTask implements Task {
                     return TaskStatus.RUNNING;
                 }
                 if (walk != WalkStatus.ARRIVED) {
-                    skipped++;
-                    index++;
-                    continue;
+                    context.actions().message("寻路无法到达 " + format(pos) + "，已暂停；处理路线后按 G 继续");
+                    return TaskStatus.PAUSED;
                 }
             }
 
@@ -162,6 +164,7 @@ public final class MineAreaTask implements Task {
 
     @Override
     public void onStop(TaskContext context, boolean completed) {
+        context.actions().setPathProtection(null, null);
         context.actions().message("挖掘结束：完成 " + mined + " 格，跳过 " + skipped + " 格");
     }
 

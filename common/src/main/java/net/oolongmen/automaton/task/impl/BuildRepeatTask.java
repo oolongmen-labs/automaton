@@ -86,6 +86,19 @@ public final class BuildRepeatTask implements Task {
                     ? "背包里没有建筑材料"
                     : "背包里没有建筑材料，材料不足时会去箱子补充");
         }
+        if (!targets.isEmpty()) {
+            int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+            int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+            for (BlockPos target : targets) {
+                minX = Math.min(minX, target.getX());
+                minY = Math.min(minY, target.getY());
+                minZ = Math.min(minZ, target.getZ());
+                maxX = Math.max(maxX, target.getX());
+                maxY = Math.max(maxY, target.getY());
+                maxZ = Math.max(maxZ, target.getZ());
+            }
+            context.actions().setPathProtection(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ));
+        }
         context.actions().message("计划放置 " + targets.size() + " 格");
     }
 
@@ -123,8 +136,8 @@ public final class BuildRepeatTask implements Task {
                     return TaskStatus.RUNNING;
                 }
                 if (walk != WalkStatus.ARRIVED) {
-                    context.actions().message("无法到达 " + pos.toShortString() + "，任务中止");
-                    return TaskStatus.FAILED;
+                    context.actions().message("寻路无法到达 " + pos.toShortString() + "，已暂停；处理路线后按 G 继续");
+                    return TaskStatus.PAUSED;
                 }
             }
 
@@ -154,6 +167,7 @@ public final class BuildRepeatTask implements Task {
 
     @Override
     public void onStop(TaskContext context, boolean completed) {
+        context.actions().setPathProtection(null, null);
         context.actions().message("搭建结束：放置 " + placed + " 格，跳过 " + skipped + " 格");
     }
 

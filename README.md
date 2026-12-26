@@ -45,8 +45,10 @@
   箱子也没有时，**徒手就能挖的方块**（泥土、沙子、木头等不需要正确工具的）回退空手挖掘，
   并把手里的坏工具换下避免白掉耐久；必须用正确工具的方块（如石头）才暂停等待处理。
 - **不可破坏方块**：基岩、屏障等直接跳过并在聊天栏提示，不会死循环。
-- **近距离寻路**：目标够不着时自动沿可行走表面走过去（完整方块、楼梯、台阶、栅栏、闭合的栅栏门、
-  闭合的活板门等；排除大型垂滴叶和会持续掉血的方块），最多 128 格 / 8192 节点。
+- **Baritone 风格寻路**：8 向 A*，可平走/斜走、上跳 1 格、下落 ≤3 格、游泳、攀爬梯子/藤蔓/脚手架；
+  挡路时可小规模挖穿（脚/头两格），遇沟可搭桥（消耗背包方块）；搜索每 tick 只算约 6ms，
+  跨 tick 继续，不卡帧；最多 128 格 / 8192 节点。任务正在操作的选区/搭建范围受保护，不会被挖改；
+  彻底走不到时任务暂停并提示。
 - **箱子补料**：可登记多个箱子或木桶，材料不足时按登记顺序依次走过去开箱取料，取完自动关界面。
 - **配置**：`config/automaton.json`，也可用指令临时调整动作间隔与选区上限。
 
@@ -213,9 +215,11 @@ each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEY
   proper tool (stone, ...) pause the task.
 - **Unbreakable blocks**: bedrock, barriers and the like are skipped with a chat notice instead of
   looping forever.
-- **Short-range pathfinding**: walks to out-of-reach targets over full blocks, stairs, slabs, fences,
-  closed fence gates, closed trapdoors and other walkable surfaces (big dripleaf and damaging blocks are
-  excluded), up to 128 blocks / 8192 nodes.
+- **Baritone-style pathfinding**: 8-direction A* that walks, sprints nothing extra, jumps one block up,
+  drops up to 3, swims, and climbs ladders/vines/scaffolding. It can mine through the two blocks at
+  feet/head level and bridge gaps with a block from the inventory. Search is sliced to about 6 ms per
+  tick, keeps its budget across ticks, and stays within 128 blocks / 8192 nodes. The task's own
+  selection/build volume is protected from edits; when no path exists the task pauses with a notice.
 - **Chest restocking**: register one or more chests or barrels; when materials run out the bot walks to
   them in order, opens the container, shift-clicks the material into the inventory and closes it.
 - **Config** at `config/automaton.json`, plus in-game commands for delay and volume.
@@ -300,4 +304,6 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   放置材料从 0-35 槽获取并自动换到快捷栏；A* 寻路走到够不着的目标（完整方块/楼梯/台阶/
   栅栏/闭合栅栏门/闭合活板门等，排除大型垂滴叶与伤害方块，128 格 / 8192 节点）；
   箱子/木桶补料（准星、绝对坐标、`~` 相对坐标）；全背包选最佳工具、耐久低于 1/4 停用、
-  箱子补工具；徒手可挖的方块在无工具时回退空手，需工具的方块才暂停；不可破坏方块跳过并提示。
+  箱子补工具；徒手可挖的方块在无工具时回退空手，需工具的方块才暂停；不可破坏方块跳过并提示；
+  寻路升级为 Baritone 风格：8 向 A*、游泳、攀爬、小规模挖穿/搭桥、每 tick 6ms 分帧搜索、
+  任务选区/搭建范围保护、补料路径不改地形；走不到时任务暂停并提示。

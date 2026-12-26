@@ -72,6 +72,18 @@ public interface PlayerActions {
     /** 从箱子补一个适合该方块、耐久超过 1/4 的工具。 */
     RestockStatus restockTool(BlockPos pos);
 
+    /** 寻路挖穿一个方块：自动选工具、瞄准并推进一步，返回方块是否已消失。 */
+    boolean breakForPath(BlockPos pos);
+
+    /** 寻路搭桥：在指定位置放一个方块，返回是否已放上。 */
+    boolean placeForPath(BlockPos pos);
+
+    /** 背包里是否有可放置的方块材料。 */
+    boolean hasPlaceMaterial();
+
+    /** 设置寻路时禁止破坏/放置的区域（含端点）；传 null 清除。 */
+    void setPathProtection(BlockPos min, BlockPos max);
+
     /** 停止一切移动与补料。 */
     void halt();
 

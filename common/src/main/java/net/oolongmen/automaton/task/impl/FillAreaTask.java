@@ -42,6 +42,9 @@ public final class FillAreaTask implements Task {
     public void onStart(TaskContext context) {
         int limit = context.config().maxSelectionVolume;
         targets.addAll(selection.snapshot(BlockSelection.Order.BOTTOM_UP, context.actions().playerPos(), limit));
+        if (selection.isComplete()) {
+            context.actions().setPathProtection(selection.min(), selection.max());
+        }
         if (selection.volume() > limit) {
             context.actions().message("选区超过上限，只处理前 " + limit + " 格");
         }
@@ -75,9 +78,8 @@ public final class FillAreaTask implements Task {
                     return TaskStatus.RUNNING;
                 }
                 if (walk != WalkStatus.ARRIVED) {
-                    skipped++;
-                    index++;
-                    continue;
+                    context.actions().message("寻路无法到达 " + pos.toShortString() + "，已暂停；处理路线后按 G 继续");
+                    return TaskStatus.PAUSED;
                 }
             }
             if (!context.actions().hasMaterial(block)) {
@@ -117,6 +119,7 @@ public final class FillAreaTask implements Task {
 
     @Override
     public void onStop(TaskContext context, boolean completed) {
+        context.actions().setPathProtection(null, null);
         context.actions().message("填充结束：放置 " + placed + " 格，跳过 " + skipped + " 格");
     }
 

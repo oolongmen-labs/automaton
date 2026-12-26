@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +37,7 @@ public final class ClientPlayerActions implements PlayerActions {
     public ClientPlayerActions(Minecraft client, AutomatonConfig config) {
         this.client = client;
         this.config = config;
-        this.walker = new WalkController(client, config);
+        this.walker = new WalkController(client, config, this);
         this.restock = new RestockController(client, config, walker, this);
     }
 
@@ -374,9 +375,116 @@ public final class ClientPlayerActions implements PlayerActions {
     }
 
     @Override
+    public boolean breakForPath(BlockPos pos) {
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode gameMode = client.gameMode;
+        if (player == null || gameMode == null || client.level == null) {
+            return false;
+        }
+        if (client.level.getBlockState(pos).isAir()) {
+            return true;
+        }
+        lookAtExact(Vec3.atCenterOf(pos));
+        if (config.autoTool && !creative()) {
+            boolean tool = selectBestTool(pos);
+            if (!tool) {
+                if (!canMineByHand(pos)) {
+                    return false;
+                }
+                holdBareHand();
+            }
+        }
+        doBreak(gameMode, player, pos);
+        return client.level.getBlockState(pos).isAir();
+    }
+
+    @Override
+    public boolean placeForPath(BlockPos pos) {
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode gameMode = client.gameMode;
+        if (player == null || gameMode == null || client.level == null) {
+            return false;
+        }
+        if (!client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty()) {
+            return true;
+        }
+        Block material = findPlaceBlock(player);
+        if (material == null || !ensureHeld(material)) {
+            return false;
+        }
+        BlockPos support = null;
+        Direction face = null;
+        for (Direction direction : Direction.values()) {
+            BlockPos neighbour = pos.relative(direction);
+            if (!client.level.isLoaded(neighbour)) {
+                continue;
+            }
+            if (!client.level.getBlockState(neighbour).getCollisionShape(client.level, neighbour).isEmpty()) {
+                support = neighbour;
+                face = direction.getOpposite();
+                break;
+            }
+        }
+        if (support == null) {
+            return false;
+        }
+        Vec3 hit = Vec3.atCenterOf(support).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        lookAtExact(hit);
+        gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, support, false));
+        return !client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty();
+    }
+
+    @Override
+    public boolean hasPlaceMaterial() {
+        LocalPlayer player = client.player;
+        if (player == null) {
+            return false;
+        }
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).getItem() instanceof BlockItem) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void setPathProtection(BlockPos min, BlockPos max) {
+        walker.setProtection(min, max);
+    }
+
+    @Override
     public void halt() {
         walker.stop();
         restock.cancel();
+    }
+
+    /** 把视线精确对准一个点（挖穿/搭桥时需要俯仰角）。 */
+    private void lookAtExact(Vec3 target) {
+        LocalPlayer player = client.player;
+        if (player == null) {
+            return;
+        }
+        Vec3 diff = target.subtract(player.getEyePosition());
+        double horizontal = Math.hypot(diff.x, diff.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90.0F;
+        float pitch = (float) -Math.toDegrees(Math.atan2(diff.y, horizontal));
+        player.setYRot(yaw);
+        player.setYHeadRot(yaw);
+        player.setXRot(pitch);
+    }
+
+    /** 背包里第一个可放置的方块材料（方块物品）。 */
+    private static Block findPlaceBlock(LocalPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
+                return blockItem.getBlock();
+            }
+        }
+        return null;
     }
 
     @Override
