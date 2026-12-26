@@ -37,8 +37,7 @@ final class Moves {
     private Moves() {
     }
 
-    static List<Edge> expand(ClientLevel level, BlockPos pos, boolean canBreak, boolean canPlace,
-                             BlockPos protectMin, BlockPos protectMax) {
+    static List<Edge> expand(ClientLevel level, BlockPos pos, boolean canBreak, boolean canPlace) {
         List<Edge> out = new ArrayList<>(8);
 
         for (int[] delta : HORIZONTAL) {
@@ -78,7 +77,7 @@ final class Moves {
             // 被方块挡住：尝试挖穿（脚下这一格 + 头这一格）
             if (!Walkability.isSwimmable(level, next) || !Walkability.isSwimmable(level, next.above())) {
                 if (canBreak) {
-                    Edge mine = mineThrough(level, next, protectMin, protectMax);
+                    Edge mine = mineThrough(level, next);
                     if (mine != null) {
                         out.add(mine);
                     }
@@ -105,8 +104,7 @@ final class Moves {
 
             // 空档：搭桥（在 next 下方放一块，再走过去）
             if (canPlace && Walkability.isFloor(level, pos.below())
-                    && Walkability.isSwimmable(level, next.below())
-                    && allowed(protectMin, protectMax, next.below())) {
+                    && Walkability.isSwimmable(level, next.below())) {
                 out.add(new Edge(next, List.of(), next.below(), 4.5));
                 continue;
             }
@@ -133,7 +131,7 @@ final class Moves {
         return out;
     }
 
-    private static Edge mineThrough(ClientLevel level, BlockPos feet, BlockPos protectMin, BlockPos protectMax) {
+    private static Edge mineThrough(ClientLevel level, BlockPos feet) {
         if (!Walkability.isFloor(level, feet.below())) {
             // 不做“向下挖穿地板”，避免把自己挖进岩浆或虚空
             return null;
@@ -143,9 +141,6 @@ final class Moves {
         for (BlockPos p : List.of(feet, feet.above())) {
             if (Walkability.isSwimmable(level, p)) {
                 continue;
-            }
-            if (!allowed(protectMin, protectMax, p)) {
-                return null;
             }
             BlockState state = level.getBlockState(p);
             if (state.getFluidState().isEmpty() && state.getCollisionShape(level, p).isEmpty()) {
@@ -166,14 +161,5 @@ final class Moves {
 
     private static boolean emptyColumn(ClientLevel level, BlockPos pos) {
         return Walkability.isSwimmable(level, pos) && Walkability.isSwimmable(level, pos.above());
-    }
-
-    private static boolean allowed(BlockPos min, BlockPos max, BlockPos pos) {
-        if (min == null || max == null) {
-            return true;
-        }
-        return pos.getX() < min.getX() || pos.getX() > max.getX()
-                || pos.getY() < min.getY() || pos.getY() > max.getY()
-                || pos.getZ() < min.getZ() || pos.getZ() > max.getZ();
     }
 }

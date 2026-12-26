@@ -17,7 +17,7 @@
 | 当前版本 | 0.1.0 |
 | 许可 | MIT |
 | 依赖 | Fabric Loader ≥ 0.20.1、Fabric API、Java 25 |
-| 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1 |
+| 适配版本 | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1（26.4 子项目同时覆盖） |
 
 ## 版本与产物
 
@@ -26,10 +26,9 @@
 | `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
 | `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
 | `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
-| `26.4.1/` | `:v26_4_1` | 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
+| `26.4/` | `:v26_4` | 26.4 / 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
 
-五个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
+四个子项目共享 `common/` 下的同一份源码，只有极少数跨版本差异放在各自的
 `src/main/java/.../compat/` 里（例如 26.3 起 `InputConstants.Type.KEYSYM` 改名为 `KEYBOARD`）。
 
 ## 已实现（0.1.0）
@@ -48,7 +47,8 @@
 - **不可破坏方块**：基岩、屏障等直接跳过并在聊天栏提示，不会死循环。
 - **Baritone 风格寻路**：8 向 A*，可平走/斜走、上跳 1 格、下落 ≤3 格、游泳、攀爬梯子/藤蔓/脚手架；
   挡路时可小规模挖穿（脚/头两格），遇沟可搭桥（消耗背包方块）；搜索每 tick 只算约 6ms，
-  跨 tick 继续，不卡帧；最多 128 格 / 8192 节点。任务正在操作的选区/搭建范围受保护，不会被挖改；
+  跨 tick 继续，不卡帧；最多 128 格 / 8192 节点。选区/搭建范围内部、以及去箱子补料的途中都允许挖穿/搭桥；
+  全部任务完成后自动复原地形：拆掉搭的桥、用背包里的同种方块填回挖开的缺口（缺材料或玩家占位时跳过并提示）；
   彻底走不到时任务暂停并提示。
 - **箱子补料**：可登记多个箱子或木桶，材料不足时按登记顺序依次走过去开箱取料，取完自动关界面。
 - **配置**：`config/automaton.json`，也可用指令临时调整动作间隔与选区上限。
@@ -124,7 +124,7 @@
 
 ```text
 .
-├── common/                     # 五个版本共享的源码与资源
+├── common/                     # 四个版本共享的源码与资源
 │   └── src/main/java/net/oolongmen/automaton/
 │       ├── AutomatonClient.java      # 入口：按键、指令、tick
 │       ├── bot/                      # 调度器 + 玩家动作适配层
@@ -133,7 +133,7 @@
 │       ├── selection/                # 立方体选区
 │       ├── task/                     # 任务接口、队列与具体任务
 │       └── util/
-├── 26.1.x/ 26.2/ 26.3/ 26.4/ 26.4.1/   # 每个版本一个 Loom 子项目
+├── 26.1.x/ 26.2/ 26.3/ 26.4/   # 每个版本一个 Loom 子项目（26.4 覆盖 26.4/26.4.1）
 │   ├── build.gradle
 │   ├── gradle.properties             # 该版本的 MC / Loader / Fabric API 版本
 │   └── src/main/                     # fabric.mod.json + 版本专属 compat
@@ -186,7 +186,7 @@ left/right-click interactions a player would, just more patiently.
 | Version | 0.1.0 |
 | License | MIT |
 | Requires | Fabric Loader ≥ 0.20.1, Fabric API, Java 25 |
-| Targets | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1 |
+| Targets | 26.1.x / 26.2 / 26.3 / 26.4 / 26.4.1（26.4 子项目同时覆盖） |
 
 ## Version matrix
 
@@ -195,10 +195,9 @@ left/right-click interactions a player would, just more patiently.
 | `26.1.x/` | `:v26_1` | 26.1 / 26.1.1 / 26.1.2 | 0.155.5+26.1.2 | `automaton-0.1.0+26.1.2.jar` |
 | `26.2/` | `:v26_2` | 26.2 | 0.161.2+26.2 | `automaton-0.1.0+26.2.jar` |
 | `26.3/` | `:v26_3` | 26.3 | 0.169.4+26.3 | `automaton-0.1.0+26.3.jar` |
-| `26.4/` | `:v26_4` | 26.4 | 0.169.4+26.4 | `automaton-0.1.0+26.4.jar` |
-| `26.4.1/` | `:v26_4_1` | 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
+| `26.4/` | `:v26_4` | 26.4 / 26.4.1 | 0.170.1+26.4.1 | `automaton-0.1.0+26.4.1.jar` |
 
-All five subprojects compile the same sources from `common/`. The few genuine API differences live in
+All four subprojects compile the same sources from `common/`. The few genuine API differences live in
 each version's `src/main/java/.../compat/` (for example `InputConstants.Type.KEYSYM` became
 `KEYBOARD` in 26.3).
 
@@ -303,7 +302,7 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   新增 `.github/workflows/auto-assign.yml`（新 issue/PR 自动指派维护者），删除旧的
   `.github/auto_assign.yml`；`CODEOWNERS` 改为组织统一维护名单。
 
-- **0.1.0（未发布，正式发版前版本号保持不变）**：五版本 Gradle 子母项目；任务引擎、选区、
+- **0.1.0（未发布，正式发版前版本号保持不变）**：四版本 Gradle 子母项目（`26.4` 子项目同时覆盖 26.4 与 26.4.1）；任务引擎、选区、
   挖掘、填充、定向重复搭建、客户端指令、按键与配置；挖掘按破坏进度判定失败；
   放置材料从 0-35 槽获取并自动换到快捷栏；A* 寻路走到够不着的目标（完整方块/楼梯/台阶/
   栅栏/闭合栅栏门/闭合活板门等，排除大型垂滴叶与伤害方块，128 格 / 8192 节点）；
@@ -311,3 +310,6 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
   箱子补工具；徒手可挖的方块在无工具时回退空手，需工具的方块才暂停；不可破坏方块跳过并提示；
   寻路升级为 Baritone 风格：8 向 A*、游泳、攀爬、小规模挖穿/搭桥、每 tick 6ms 分帧搜索、
   任务选区/搭建范围保护、补料路径不改地形；走不到时任务暂停并提示；新增 26.4.1 子项目。
+- **0.1.0 迭代（当前）**：取消任务区域与补料路径的“禁止改地形”限制，操作范围内也能挖穿/搭桥；
+  所有任务完成后自动复原地形（拆掉搭的桥、填回挖开的缺口，背上没有原方块时跳过）；
+  `26.4` 与 `26.4.1` 合并为同一个子项目，构建产物改为 `automaton-0.1.0+26.4.1.jar`。

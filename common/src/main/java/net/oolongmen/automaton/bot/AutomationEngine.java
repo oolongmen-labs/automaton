@@ -126,6 +126,11 @@ public final class AutomationEngine {
 
         Task task = queue.peek();
         if (task == null) {
+            // 队列空了但寻路留下过桥/挖洞：先把地形恢复，再回到空闲
+            if (context.actions().hasTerrainEdits()) {
+                context.actions().restoreTerrainTick();
+                return;
+            }
             state = State.IDLE;
             taskStarted = false;
             return;
@@ -143,6 +148,10 @@ public final class AutomationEngine {
             queue.poll();
             taskStarted = false;
             if (queue.isEmpty()) {
+                if (context.actions().hasTerrainEdits()) {
+                    // 保持 RUNNING，下一 tick 进入地形恢复
+                    return;
+                }
                 state = State.IDLE;
                 context.actions().overlay("Automaton: 空闲");
             }

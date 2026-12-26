@@ -2,7 +2,7 @@
 
 ## 本项目
 
-Automaton 以 **MIT** 许可发布（见根目录 [`LICENSE`](../LICENSE)）。五个版本子项目
+Automaton 以 **MIT** 许可发布（见根目录 [`LICENSE`](../LICENSE)）。四个版本子项目
 共用 `common/` 下的同一份源码，没有引入任何闭源或 copyleft 代码。
 
 ## 与 Baritone 的关系

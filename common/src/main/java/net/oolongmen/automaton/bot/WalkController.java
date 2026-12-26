@@ -43,9 +43,7 @@ public final class WalkController {
     private boolean active;
     private boolean actionFailed;
 
-    private BlockPos protectMin;
-    private BlockPos protectMax;
-    /** 是否允许寻路挖穿/搭桥；去箱子补料的路上关掉，避免顺手拆家。 */
+    /** 是否允许寻路挖穿/搭桥。 */
     private boolean allowEdit = true;
 
     public WalkController(Minecraft client, AutomatonConfig config, PlayerActions actions) {
@@ -61,12 +59,6 @@ public final class WalkController {
     /** 临时关闭/恢复寻路的挖穿与搭桥。 */
     public void setEditing(boolean editing) {
         this.allowEdit = editing;
-    }
-
-    /** 设置寻路禁止破坏/放置的区域（含端点）；传 null 清除。 */
-    public void setProtection(BlockPos min, BlockPos max) {
-        this.protectMin = min;
-        this.protectMax = max;
     }
 
     public WalkStatus tick(BlockPos target) {
@@ -99,7 +91,7 @@ public final class WalkController {
                 }
                 finder.begin(level, start, target, player.blockInteractionRange(),
                         config.maxPathDistance, config.maxPathNodes,
-                        allowEdit, allowEdit && actions.hasPlaceMaterial(), protectMin, protectMax);
+                        allowEdit, allowEdit && actions.hasPlaceMaterial());
                 searching = true;
                 actionFailed = false;
             }

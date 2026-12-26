@@ -42,9 +42,6 @@ public final class FillAreaTask implements Task {
     public void onStart(TaskContext context) {
         int limit = context.config().maxSelectionVolume;
         targets.addAll(selection.snapshot(BlockSelection.Order.BOTTOM_UP, context.actions().playerPos(), limit));
-        if (selection.isComplete()) {
-            context.actions().setPathProtection(selection.min(), selection.max());
-        }
         if (selection.volume() > limit) {
             context.actions().message("选区超过上限，只处理前 " + limit + " 格");
         }
@@ -119,7 +116,6 @@ public final class FillAreaTask implements Task {
 
     @Override
     public void onStop(TaskContext context, boolean completed) {
-        context.actions().setPathProtection(null, null);
         context.actions().message("填充结束：放置 " + placed + " 格，跳过 " + skipped + " 格");
     }
 

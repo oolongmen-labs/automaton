@@ -81,8 +81,12 @@ public interface PlayerActions {
     /** 背包里是否有可放置的方块材料。 */
     boolean hasPlaceMaterial();
 
-    /** 设置寻路时禁止破坏/放置的区域（含端点）；传 null 清除。 */
-    void setPathProtection(BlockPos min, BlockPos max);
+    /** 寻路是否留下了需要恢复的地形改动（搭的桥、挖开的缺口）。 */
+    boolean hasTerrainEdits();
+
+    /** 每 tick 推进一步地形恢复；恢复完成后自动清空记录。 */
+    void restoreTerrainTick();
+
 
     /** 停止一切移动与补料。 */
     void halt();

@@ -32,8 +32,6 @@ public final class PathFinder {
     private int maxNodes;
     private boolean canBreak;
     private boolean canPlace;
-    private BlockPos protectMin;
-    private BlockPos protectMax;
 
     private Map<BlockPos, Double> gScore;
     private Map<BlockPos, NodeInfo> cameFrom;
@@ -45,8 +43,7 @@ public final class PathFinder {
     private boolean done;
 
     public void begin(ClientLevel level, BlockPos start, BlockPos target, double reach,
-                      int maxDistance, int maxNodes, boolean canBreak, boolean canPlace,
-                      BlockPos protectMin, BlockPos protectMax) {
+                      int maxDistance, int maxNodes, boolean canBreak, boolean canPlace) {
         this.level = level;
         this.start = start;
         this.target = target;
@@ -55,8 +52,6 @@ public final class PathFinder {
         this.maxNodes = maxNodes;
         this.canBreak = canBreak;
         this.canPlace = canPlace;
-        this.protectMin = protectMin;
-        this.protectMax = protectMax;
 
         this.gScore = new HashMap<>();
         this.cameFrom = new HashMap<>();
@@ -123,7 +118,7 @@ public final class PathFinder {
             }
 
             double currentG = gScore.getOrDefault(current, Double.MAX_VALUE);
-            for (Moves.Edge edge : Moves.expand(level, current, canBreak, canPlace, protectMin, protectMax)) {
+            for (Moves.Edge edge : Moves.expand(level, current, canBreak, canPlace)) {
                 BlockPos next = edge.next;
                 if (next.distSqr(start) > (double) maxDistance * maxDistance) {
                     continue;

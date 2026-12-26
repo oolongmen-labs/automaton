@@ -13,10 +13,9 @@ rootProject.name = 'automaton'
 
 // 每个 Minecraft 版本各自是一个独立的 Loom 子项目。
 // 目录名沿用版本号，Gradle 项目名用下划线形式，便于在命令行里 :v26_1:build 这样调用。
-include 'v26_1', 'v26_2', 'v26_3', 'v26_4', 'v26_4_1'
+include 'v26_1', 'v26_2', 'v26_3', 'v26_4'
 
 project(':v26_1').projectDir = file('26.1.x')
 project(':v26_2').projectDir = file('26.2')
 project(':v26_3').projectDir = file('26.3')
 project(':v26_4').projectDir = file('26.4')
-project(':v26_4_1').projectDir = file('26.4.1')

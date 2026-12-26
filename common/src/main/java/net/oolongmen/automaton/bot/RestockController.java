@@ -129,7 +129,6 @@ public final class RestockController {
                     chestIndex++;
                     return RestockStatus.BUSY;
                 }
-                walker.setEditing(false);
                 WalkStatus status = walker.tick(chest);
                 if (status == WalkStatus.ARRIVED) {
                     phase = Phase.OPENING;

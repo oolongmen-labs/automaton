@@ -21,6 +21,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.oolongmen.automaton.config.AutomatonConfig;
 import net.oolongmen.automaton.util.MathUtil;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -33,6 +37,13 @@ public final class ClientPlayerActions implements PlayerActions {
     private final WalkController walker;
     private final RestockController restock;
     private BlockPos breaking;
+
+    /** 寻路过程中改动过的地形，按发生顺序记录，结束时倒序恢复。 */
+    private final List<TerrainEdit> terrainEdits = new ArrayList<>();
+    private final Set<BlockPos> terrainEditIndex = new HashSet<>();
+    private int restoreCursor = -1;
+    private int restoreTicks;
+    private boolean restoring;
 
     public ClientPlayerActions(Minecraft client, AutomatonConfig config) {
         this.client = client;
@@ -376,26 +387,15 @@ public final class ClientPlayerActions implements PlayerActions {
 
     @Override
     public boolean breakForPath(BlockPos pos) {
-        LocalPlayer player = client.player;
-        MultiPlayerGameMode gameMode = client.gameMode;
-        if (player == null || gameMode == null || client.level == null) {
+        if (client.level == null) {
             return false;
         }
-        if (client.level.getBlockState(pos).isAir()) {
-            return true;
+        BlockState before = client.level.getBlockState(pos);
+        boolean gone = breakBlockRaw(pos);
+        if (gone && !before.isAir()) {
+            recordEdit(pos, before, null);
         }
-        lookAtExact(Vec3.atCenterOf(pos));
-        if (config.autoTool && !creative()) {
-            boolean tool = selectBestTool(pos);
-            if (!tool) {
-                if (!canMineByHand(pos)) {
-                    return false;
-                }
-                holdBareHand();
-            }
-        }
-        doBreak(gameMode, player, pos);
-        return client.level.getBlockState(pos).isAir();
+        return gone;
     }
 
     @Override
@@ -431,7 +431,148 @@ public final class ClientPlayerActions implements PlayerActions {
         Vec3 hit = Vec3.atCenterOf(support).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
         lookAtExact(hit);
         gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, support, false));
-        return !client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty();
+        boolean placed = !client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty();
+        if (placed) {
+            recordEdit(pos, null, client.level.getBlockState(pos));
+        }
+        return placed;
+    }
+
+    @Override
+    public boolean hasTerrainEdits() {
+        return !terrainEdits.isEmpty();
+    }
+
+    @Override
+    public void restoreTerrainTick() {
+        LocalPlayer player = client.player;
+        if (player == null || client.level == null || terrainEdits.isEmpty()) {
+            terrainEdits.clear();
+            terrainEditIndex.clear();
+            restoreCursor = -1;
+            return;
+        }
+        if (restoreCursor < 0) {
+            restoreCursor = terrainEdits.size() - 1;
+            restoreTicks = 0;
+            message("所有任务已完成，开始恢复地形：" + terrainEdits.size() + " 处改动");
+            walker.setEditing(false);
+        }
+
+        while (restoreCursor >= 0) {
+            TerrainEdit edit = terrainEdits.get(restoreCursor);
+            BlockState current = client.level.getBlockState(edit.pos);
+
+            // 玩家正占着这一格：先跳过，避免把自己埋了/摔下去
+            if (player.blockPosition().equals(edit.pos) || player.blockPosition().above().equals(edit.pos)
+                    || player.blockPosition().below().equals(edit.pos)) {
+                restoreCursor--;
+                continue;
+            }
+            if (!canReach(edit.pos)) {
+                walker.setEditing(false);
+                WalkStatus walk = walker.tick(edit.pos);
+                if (walk == WalkStatus.MOVING) {
+                    return;
+                }
+                if (walk != WalkStatus.ARRIVED) {
+                    restoreCursor--;
+                    continue;
+                }
+                return;
+            }
+
+            if (++restoreTicks > 200) {
+                restoreCursor--;
+                restoreTicks = 0;
+                continue;
+            }
+            if (edit.before == null) {
+                if (current.isAir()) {
+                    restoreCursor--;
+                    restoreTicks = 0;
+                    continue;
+                }
+                if (current.getBlock() != edit.after.getBlock()) {
+                    restoreCursor--;
+                    restoreTicks = 0;
+                    continue;
+                }
+                if (!breakBlockRaw(edit.pos)) {
+                    return;
+                }
+                restoreCursor--;
+                restoreTicks = 0;
+                continue;
+            }
+
+            // 挖开的缺口：原样放回去
+            if (current.getBlock() == edit.before.getBlock() && !current.isAir()) {
+                restoreCursor--;
+                restoreTicks = 0;
+                continue;
+            }
+            if (!current.isAir() || !ensureHeld(edit.before.getBlock())) {
+                restoreCursor--;
+                restoreTicks = 0;
+                continue;
+            }
+            placeBlock(edit.pos, edit.before.getBlock());
+            restoreCursor--;
+            restoreTicks = 0;
+            return;
+        }
+
+        message("地形恢复完成：" + terrainEdits.size() + " 处改动已处理");
+        terrainEdits.clear();
+        terrainEditIndex.clear();
+        restoring = false;
+        restoreCursor = -1;
+        restoreTicks = 0;
+        walker.setEditing(true);
+    }
+
+    private boolean breakBlockRaw(BlockPos pos) {
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode gameMode = client.gameMode;
+        if (player == null || gameMode == null || client.level == null) {
+            return false;
+        }
+        if (client.level.getBlockState(pos).isAir()) {
+            return true;
+        }
+        lookAtExact(Vec3.atCenterOf(pos));
+        if (config.autoTool && !creative()) {
+            boolean tool = selectBestTool(pos);
+            if (!tool) {
+                if (!canMineByHand(pos)) {
+                    return false;
+                }
+                holdBareHand();
+            }
+        }
+        doBreak(gameMode, player, pos);
+        return client.level.getBlockState(pos).isAir();
+    }
+
+    private void recordEdit(BlockPos pos, BlockState before, BlockState after) {
+        if (!terrainEditIndex.add(pos)) {
+            return;
+        }
+        terrainEdits.add(new TerrainEdit(pos, before, after));
+    }
+
+    private static final class TerrainEdit {
+        private final BlockPos pos;
+        private final BlockState before;
+        private final BlockState after;
+
+        private TerrainEdit(BlockPos pos, BlockState before, BlockState after) {
+            this.pos = pos;
+            this.before = before;
+            this.after = after;
+        }
+
     }
 
     @Override
@@ -447,11 +588,6 @@ public final class ClientPlayerActions implements PlayerActions {
             }
         }
         return false;
-    }
-
-    @Override
-    public void setPathProtection(BlockPos min, BlockPos max) {
-        walker.setProtection(min, max);
     }
 
     @Override
