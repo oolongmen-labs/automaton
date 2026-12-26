@@ -33,7 +33,8 @@
 
 ## 已实现（0.1.0）
 
-- **选区**：`pos1` / `pos2` 两个角点，自动排序、体积上限保护。
+- **选区**：`pos1` / `pos2` 两个角点，自动排序、体积上限保护；同一时间只有一个选区，
+  两个角点各自覆盖旧值。离开世界或退出游戏时选区自动清空，补料箱子列表保存在配置里不受影响。
 - **挖掘选区**：由近到远逐个开挖，可按方块过滤，自动换最合适的工具，平滑转视角。
 - **填充选区**：自下而上逐层放置同一种方块，已经是目标方块的格子自动跳过，可断点续建。
 - **定向重复搭建**：`wall`（沿方向延伸的竖墙）、`floor`（单格宽地面）、`pillar`（逐格柱体）。
@@ -84,13 +85,18 @@
 /automaton build wall north 16 3 stone_bricks
 ```
 
-示例：把选区内的石头全部挖掉
+示例：挖掉选区内石头的完整流程（选区 → 登记补料箱 → 挖掘 → 手动清箱子）
 
 ```text
 /automaton pos1
 /automaton pos2
+/automaton chest add
 /automaton mine stone
+/automaton chest clear
 ```
+
+挖掘结束后箱子列表**不会自动清空**，需要手动 `chest clear`；只清箱子，不动选区。
+换新选区直接重新 `pos1` / `pos2` 覆盖旧角点即可。
 
 示例：把两个箱子登记为补料点，之后放置材料不足时会依次前往
 
@@ -249,6 +255,11 @@ Keys: `G` toggles pause/resume, `H` stops and clears the queue.
 Register chests with `chest add` (crosshair target when no coordinates are given, absolute or `~`
 relative coordinates otherwise); only plain chests and barrels are accepted.
 
+Standard mining flow: `pos1` → `pos2` → `chest add` (optional, repeatable) → `mine [block]` →
+`chest clear`. The chest list is **not** cleared automatically when mining finishes, and it survives
+quitting the world; the selection does not — leaving the world clears it, and setting a new corner
+simply overwrites the old one.
+
 Example — build a 16×3 stone brick wall to the north:
 
 ```text
@@ -313,3 +324,5 @@ of this file, newest first, keeps the last 20 entries, and is written in Chinese
 - **0.1.0 迭代（当前）**：取消任务区域与补料路径的“禁止改地形”限制，操作范围内也能挖穿/搭桥；
   所有任务完成后自动复原地形（拆掉搭的桥、填回挖开的缺口，背上没有原方块时跳过）；
   `26.4` 与 `26.4.1` 合并为同一个子项目，构建产物改为 `automaton-0.1.0+26.4.1.jar`。
+- **0.1.0 迭代（当前）**：明确选区与补料箱子生命周期——单一选区、角点各自覆盖；退出世界自动清选区；
+  箱子列表写入配置跨会话保留，挖掘结束后需手动 `chest clear`。
